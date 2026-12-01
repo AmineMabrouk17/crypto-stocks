@@ -13,6 +13,7 @@ pub struct BaseUrls {
     pub polymarket_clob: String,
     pub google_news: String,
     pub gemini: String,
+    pub nvidia: String,
     pub groq: String,
     pub openai: String,
     pub anthropic: String,
@@ -30,6 +31,7 @@ impl Default for BaseUrls {
             polymarket_clob: "https://clob.polymarket.com".into(),
             google_news: "https://news.google.com/rss/search".into(),
             gemini: "https://generativelanguage.googleapis.com/v1beta".into(),
+            nvidia: "https://integrate.api.nvidia.com/v1".into(),
             groq: "https://api.groq.com/openai/v1".into(),
             openai: "https://api.openai.com/v1".into(),
             anthropic: "https://api.anthropic.com/v1".into(),
@@ -45,6 +47,7 @@ pub struct Config {
     pub upstream_timeout: Duration,
     pub retry_max_attempts: u32,
     pub gemini_api_key: Option<String>,
+    pub nvidia_api_key: Option<String>,
     pub groq_api_key: Option<String>,
     pub urls: BaseUrls,
 }
@@ -82,6 +85,7 @@ impl Config {
         urls.polymarket_clob = env::var("POLYMARKET_CLOB_BASE").unwrap_or(urls.polymarket_clob);
         urls.google_news = env::var("GOOGLE_NEWS_RSS_BASE").unwrap_or(urls.google_news);
         urls.gemini = env::var("GEMINI_API_BASE").unwrap_or(urls.gemini);
+        urls.nvidia = env::var("NVIDIA_API_BASE").unwrap_or(urls.nvidia);
         urls.groq = env::var("GROQ_API_BASE").unwrap_or(urls.groq);
         urls.openai = env::var("OPENAI_API_BASE").unwrap_or(urls.openai);
         urls.anthropic = env::var("ANTHROPIC_API_BASE").unwrap_or(urls.anthropic);
@@ -93,6 +97,10 @@ impl Config {
             upstream_timeout: Duration::from_millis(upstream_timeout_ms),
             retry_max_attempts,
             gemini_api_key: env::var("GEMINI_API_KEY").ok(),
+            // NVIDIA NIM is reachable under two env names in the wild; accept either.
+            nvidia_api_key: env::var("NVIDIA_API_KEY")
+                .or_else(|_| env::var("NVIDIA_NIM_API_KEY"))
+                .ok(),
             groq_api_key: env::var("GROQ_API_KEY").ok(),
             urls,
         })

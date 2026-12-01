@@ -18,6 +18,12 @@ pub struct HttpRequest {
     pub url: Url,
     pub headers: HeaderMap,
     pub body: Option<Vec<u8>>,
+    /// Overrides `Config::upstream_timeout` for this request only. Chat calls set
+    /// this because LLM cold starts can take tens of seconds.
+    pub timeout: Option<Duration>,
+    /// Overrides `Config::retry_max_attempts` for this request only. Chat calls set
+    /// this to 1 so a hung model is not retried into a multi-minute stall.
+    pub max_attempts: Option<u32>,
 }
 
 impl HttpRequest {
@@ -27,6 +33,8 @@ impl HttpRequest {
             url: url.into_url()?,
             headers: HeaderMap::new(),
             body: None,
+            timeout: None,
+            max_attempts: None,
         })
     }
 
@@ -36,7 +44,19 @@ impl HttpRequest {
             url: url.into_url()?,
             headers: HeaderMap::new(),
             body: Some(body),
+            timeout: None,
+            max_attempts: None,
         })
+    }
+
+    pub fn with_timeout(mut self, timeout: Duration) -> Self {
+        self.timeout = Some(timeout);
+        self
+    }
+
+    pub fn with_max_attempts(mut self, attempts: u32) -> Self {
+        self.max_attempts = Some(attempts.max(1));
+        self
     }
 
     pub fn header(mut self, name: &'static str, value: &str) -> Result<Self> {
@@ -74,6 +94,7 @@ impl IntoUrl for &str {
 #[derive(Debug, Clone)]
 pub struct Http {
     client: reqwest::Client,
+    request_timeout: Duration,
     upstream_timeout: Duration,
     retry_max_attempts: u32,
 }
@@ -93,6 +114,7 @@ impl Http {
 
         Ok(Self {
             client,
+            request_timeout: config.request_timeout,
             upstream_timeout: config.upstream_timeout,
             retry_max_attempts: config.retry_max_attempts.max(1),
         })
@@ -100,21 +122,30 @@ impl Http {
 
     pub async fn send(&self, req: &HttpRequest) -> Result<reqwest::Response> {
         let mut last_error: Option<Error> = None;
+        let attempt_timeout = req.timeout.unwrap_or(self.upstream_timeout);
+        // The client-wide timeout is the backstop that also covers body reads; a
+        // request-level override has to raise it or reqwest would cut the call short.
+        let request_timeout = req
+            .timeout
+            .unwrap_or(self.request_timeout)
+            .max(attempt_timeout);
+        let max_attempts = req.max_attempts.unwrap_or(self.retry_max_attempts).max(1);
 
-        for attempt in 1..=self.retry_max_attempts {
+        for attempt in 1..=max_attempts {
             let mut builder = self
                 .client
                 .request(req.method.clone(), req.url.clone())
-                .headers(req.headers.clone());
+                .headers(req.headers.clone())
+                .timeout(request_timeout);
             if let Some(body) = &req.body {
                 builder = builder.body(body.clone());
             }
 
-            let outcome = tokio::time::timeout(self.upstream_timeout, builder.send()).await;
+            let outcome = tokio::time::timeout(attempt_timeout, builder.send()).await;
             match outcome {
                 Ok(Ok(response)) => {
                     let status = response.status();
-                    if should_retry(status) && attempt < self.retry_max_attempts {
+                    if should_retry(status) && attempt < max_attempts {
                         debug!(url = %req.url, status = %status, attempt, "retrying upstream");
                         backoff(attempt).await;
                         last_error = Some(Error::Upstream(format!("upstream status {status}")));
@@ -124,14 +155,14 @@ impl Http {
                 }
                 Ok(Err(error)) => {
                     last_error = Some(Error::Transport(error.to_string()));
-                    if attempt < self.retry_max_attempts {
+                    if attempt < max_attempts {
                         backoff(attempt).await;
                         continue;
                     }
                 }
                 Err(_) => {
                     last_error = Some(Error::Timeout);
-                    if attempt < self.retry_max_attempts {
+                    if attempt < max_attempts {
                         backoff(attempt).await;
                     }
                 }

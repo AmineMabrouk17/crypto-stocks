@@ -269,6 +269,7 @@ async fn chat(State(state): State<AppState>, Json(body): Json<ChatRequestBody>) 
         body.live_price,
         body.market_stats.as_ref(),
         body.description.as_deref(),
+        body.dashboard_context.as_ref(),
     );
 
     match reply(

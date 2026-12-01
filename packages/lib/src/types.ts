@@ -1,3 +1,5 @@
+import type { ChartRange, ChartType } from "./chartRange";
+
 export type AssetKind = "crypto" | "stock";
 
 export interface AssetRef {
@@ -28,9 +30,9 @@ export interface ChatMessage {
   content: string;
 }
 
-/** Which LLM backend powers the chat assistant. "gemini"/"openai"/"anthropic"/"groq" hit each provider's
- * official API; "custom" hits any OpenAI-compatible endpoint at a user-supplied base URL. */
-export type LlmProvider = "gemini" | "openai" | "anthropic" | "groq" | "custom";
+/** Which LLM backend powers the chat assistant. "gemini"/"openai"/"anthropic"/"nvidia"/"groq" hit each
+ * provider's official API; "custom" hits any OpenAI-compatible endpoint at a user-supplied base URL. */
+export type LlmProvider = "gemini" | "openai" | "anthropic" | "nvidia" | "groq" | "custom";
 
 /** A user's Bring-Your-Own-Key chat settings. Persisted client-side only (localStorage) — never
  * sent to or stored by our server beyond the lifetime of a single proxied request. */
@@ -46,7 +48,7 @@ export interface LlmSettings {
 export interface FreeModel {
   id: string;
   label: string;
-  provider: Extract<LlmProvider, "gemini" | "groq">;
+  provider: Extract<LlmProvider, "gemini" | "nvidia">;
   modelId: string;
 }
 
@@ -148,4 +150,68 @@ export interface CrowdOddsSnapshot {
   downProbability: number;
   endTime: string;
   availableHorizons: CrowdOddsHorizon[];
+}
+/**
+ * Snapshot of what the dashboard currently shows, captured client-side right
+ * before a chat message is sent. Every value is optional/nullable so partial
+ * data (a failed fetch, a slow provider) still produces a usable context.
+ */
+export interface DashboardContext {
+  /** ISO timestamp of the moment the snapshot was read. */
+  capturedAt: string;
+  section: "dashboard" | "asset";
+  asset: { name: string; symbol: string; kind: AssetKind };
+  price: DashboardPrice;
+  dayStats: DashboardDayStats;
+  chart: DashboardChartState;
+  signals: {
+    fearGreed: DashboardFearGreed | null;
+    crowdOdds: DashboardCrowdOdds | null;
+  };
+  news: DashboardNewsItem[];
+  watchlist: { name: string; symbol: string; kind: AssetKind }[];
+  description: string | null;
+}
+
+/** Live price plus the stats for the chart window currently on screen. */
+export interface DashboardPrice {
+  live: number | null;
+  sessionOpen: number | null;
+  high: number | null;
+  low: number | null;
+  changePercent: number | null;
+}
+
+/** Official 24h (crypto) / daily (stocks) stats. */
+export interface DashboardDayStats {
+  changePercent: number | null;
+  high: number | null;
+  low: number | null;
+  volume: number | null;
+}
+
+export interface DashboardChartState {
+  range: ChartRange | null;
+  type: ChartType | null;
+}
+
+export interface DashboardFearGreed {
+  value: number;
+  classification: string;
+  timestamp: number;
+}
+
+export interface DashboardCrowdOdds {
+  horizon: CrowdOddsHorizon;
+  question: string;
+  upProbability: number;
+  downProbability: number;
+  endTime: string;
+}
+
+export interface DashboardNewsItem {
+  title: string;
+  source: string | null;
+  publishedAt: string | null;
+  sentiment: NewsArticle["sentiment"] | null;
 }

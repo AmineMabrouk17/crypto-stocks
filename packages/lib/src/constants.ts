@@ -6,14 +6,40 @@ export const BINANCE_WS_BASE = "wss://stream.binance.com:9443";
 
 export const COINGECKO_BASE = "https://api.coingecko.com/api/v3";
 
+// Verified working in /root/api-test-report.md. Keep this list in sync with the
+// Rust `FREE_MODELS` in rust/crates/llm/src/port.rs, and only list models the
+// server's keys can actually reach — every entry here is offered without a key.
 export const FREE_MODELS: FreeModel[] = [
-  { id: "gemini-1.5-flash", label: "Gemini 1.5 Flash", provider: "gemini", modelId: "gemini-1.5-flash" },
-  { id: "gemini-2.0-flash", label: "Gemini 2.0 Flash", provider: "gemini", modelId: "gemini-2.0-flash" },
-  { id: "gemini-1.5-pro", label: "Gemini 1.5 Pro", provider: "gemini", modelId: "gemini-1.5-pro" },
-  { id: "groq-gpt-oss-120b", label: "Groq GPT-OSS 120B", provider: "groq", modelId: "openai/gpt-oss-120b" },
-  { id: "groq-gpt-oss-20b", label: "Groq GPT-OSS 20B", provider: "groq", modelId: "openai/gpt-oss-20b" },
-  { id: "groq-llama-3.3-70b", label: "Groq Llama 3.3 70B", provider: "groq", modelId: "llama-3.3-70b-versatile" },
-  { id: "groq-llama-3.1-8b", label: "Groq Llama 3.1 8B", provider: "groq", modelId: "llama-3.1-8b-instant" },
+  {
+    id: "gemini-3.5-flash-lite",
+    label: "Gemini 3.5 Flash Lite",
+    provider: "gemini",
+    modelId: "gemini-3.5-flash-lite",
+  },
+  {
+    id: "gemini-flash-lite-latest",
+    label: "Gemini Flash Lite Latest",
+    provider: "gemini",
+    modelId: "gemini-flash-lite-latest",
+  },
+  {
+    id: "nvidia-nemotron-3.5-bolt",
+    label: "Nemotron 3.5 Bolt",
+    provider: "nvidia",
+    modelId: "nvidia/nemotron-3.5-bolt-e4b",
+  },
+  {
+    id: "nvidia-step-5-preview",
+    label: "Step 5 Preview",
+    provider: "nvidia",
+    modelId: "stepfun-ai/step-5-preview",
+  },
+  {
+    id: "nvidia-nemotron-3.5-super-vl",
+    label: "Nemotron 3.5 Super VL",
+    provider: "nvidia",
+    modelId: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  },
 ];
 
 export const DEFAULT_WATCHLIST: AssetRef[] = [
