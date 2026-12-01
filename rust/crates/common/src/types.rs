@@ -211,6 +211,10 @@ pub struct ChatRequestBody {
     pub live_price: Option<f64>,
     pub market_stats: Option<MarketStats>,
     pub description: Option<String>,
+    /// Optional snapshot of the on-screen dashboard, sent by newer clients to
+    /// ground answers in what the user is actually looking at.
+    #[serde(default)]
+    pub dashboard_context: Option<DashboardContext>,
     pub llm_settings: Option<LlmSettings>,
     pub free_model_id: Option<String>,
 }
@@ -220,6 +224,77 @@ pub struct ChatAsset {
     pub name: String,
     pub symbol: String,
     pub kind: AssetKind,
+}
+
+/// Client-captured snapshot of the dashboard at the moment a chat message was
+/// sent. Every field is optional/default so older clients (which send no
+/// `dashboardContext`) and partially-loaded dashboards still deserialize.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DashboardContext {
+    pub captured_at: Option<String>,
+    pub section: Option<String>,
+    pub asset: Option<ChatAsset>,
+    pub price: Option<DashboardPrice>,
+    pub day_stats: Option<DayStats>,
+    pub chart: Option<DashboardChart>,
+    pub signals: Option<DashboardSignals>,
+    pub news: Vec<DashboardNewsItem>,
+    pub watchlist: Vec<ChatAsset>,
+    pub description: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DashboardPrice {
+    pub live: Option<f64>,
+    pub session_open: Option<f64>,
+    pub high: Option<f64>,
+    pub low: Option<f64>,
+    pub change_percent: Option<f64>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DashboardChart {
+    pub range: Option<String>,
+    #[serde(rename = "type")]
+    pub chart_type: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DashboardSignals {
+    pub fear_greed: Option<DashboardFearGreed>,
+    pub crowd_odds: Option<DashboardCrowdOdds>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DashboardFearGreed {
+    pub value: Option<f64>,
+    pub classification: Option<String>,
+    pub timestamp: Option<f64>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DashboardCrowdOdds {
+    pub horizon: Option<String>,
+    pub question: Option<String>,
+    pub up_probability: Option<f64>,
+    pub down_probability: Option<f64>,
+    pub end_time: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DashboardNewsItem {
+    pub title: Option<String>,
+    pub source: Option<String>,
+    pub published_at: Option<String>,
+    /// The client's keyword-heuristic tag (`positive`/`negative`/`neutral`).
+    pub sentiment: Option<String>,
 }
 
 pub fn camel_value(fields: Vec<(&str, Value)>) -> Value {

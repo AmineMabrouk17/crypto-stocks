@@ -10,6 +10,29 @@ export type ChartType = "area" | "candlestick";
 
 export const CHART_TYPES: ChartType[] = ["area", "candlestick"];
 
+export const DEFAULT_CHART_RANGE: ChartRange = "1D";
+export const DEFAULT_CHART_TYPE: ChartType = "candlestick";
+
+/**
+ * Resolve the chart state currently rendered by the UI from the URL query
+ * (`?range=`) and the persisted chart type. Pure so it can be tested without a
+ * browser and used to snapshot the chart as the user sees it.
+ */
+export function parseChartState(
+  search: string,
+  storedType: string | null | undefined,
+): { range: ChartRange; type: ChartType } {
+  const rawRange = new URLSearchParams(search).get("range");
+  return {
+    range: isChartRange(rawRange) ? rawRange : DEFAULT_CHART_RANGE,
+    type: (CHART_TYPES as string[]).includes(storedType ?? "")
+      ? (storedType as ChartType)
+      : DEFAULT_CHART_TYPE,
+  };
+}
+
+
+
 export interface BinanceRangeConfig {
   interval: string;
   limit: number;

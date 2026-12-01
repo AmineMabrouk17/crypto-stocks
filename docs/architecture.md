@@ -91,7 +91,7 @@ Service mapping: Binance → `binance.ts`; CoinGecko → `coingecko.ts`; Yahoo (
 | `page.tsx` | `/` dashboard: header (search, watchlist/settings toggles, `ThemeToggle`) + `DashboardGrid` + `LlmSettingsPanel`. |
 | `globals.css` | Tailwind v4 theme tokens, shadcn design tokens, `.glass-tile`, `.noise-bg`. |
 | `asset/[symbol]/page.tsx` | SSR detail page; `generateMetadata` via `resolveAsset`. |
-| `api/chat/route.ts` | LLM proxy: grounds system prompt in live price/stats; 3 paths — BYOK provider dispatch, free-model catalog, default server Gemini key. Reads `GEMINI_API_KEY`/`NVIDIA_API_KEY`/`GROQ_API_KEY`. |
+| `api/chat/route.ts` | LLM proxy: grounds the system prompt in the live dashboard snapshot (`dashboardContext`: price, chart window, 24h/day stats, sentiment, crowd odds, news, watchlist, description); 3 paths — BYOK provider dispatch, free-model catalog, default server Gemini key. Reads `GEMINI_API_KEY`/`NVIDIA_API_KEY`/`GROQ_API_KEY`. |
 | `api/news/route.ts` | → `fetchNewsFeed` (Google News RSS). |
 | `api/stocks/quote/route.ts` | → `fetchYahooQuote`; `Cache-Control: 5s` (absorbs polling bursts). |
 | `api/stocks/search/route.ts` | → `searchYahoo`. |
@@ -151,7 +151,7 @@ Client-side direct provider calls (no API route): Binance klines + 24h stats + W
 
 | File | Contents |
 |------|----------|
-| `ChatPanel.tsx` | AI assistant side panel; posts `/api/chat`, free-model selector, provider badge, `TextReveal` replies. |
+| `ChatPanel.tsx` | AI assistant side panel; posts `/api/chat` with a live dashboard snapshot, free-model selector, provider badge, `TextReveal` replies. |
 
 ### `providers/`, `settings/`
 
