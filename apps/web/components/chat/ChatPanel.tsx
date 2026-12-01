@@ -79,6 +79,9 @@ export function ChatPanel({
   const [sending, setSending] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  // Only the reply that just arrived animates. Restored history — including a
+  // remount after switching assets and back — renders as plain text.
+  const [freshIndex, setFreshIndex] = useState<number | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { settings: llmSettings } = useLlmSettings();
   const { selected: freeModel, select: selectFreeModel } = useFreeModel();
@@ -105,6 +108,7 @@ export function ChatPanel({
 
   function handleClearChat() {
     setMessages([]);
+    setFreshIndex(null);
     saveMessages(asset.symbol, []);
     setShowClearConfirm(false);
   }
@@ -143,7 +147,8 @@ export function ChatPanel({
         return;
       }
 
-      setMessages((prev) => [...prev, { role: "assistant", content: data.reply }]);
+      setMessages([...nextMessages, { role: "assistant", content: data.reply }]);
+      setFreshIndex(nextMessages.length);
     } catch {
       setChatError("Network error. Please check your connection and try again.");
     } finally {
@@ -158,55 +163,85 @@ export function ChatPanel({
         className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-indigo-500/10 blur-3xl"
       />
       <div className="relative flex min-h-0 flex-1 flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between gap-2 border-b border-black/5 px-4 py-3 sm:px-5 dark:border-white/[0.06]">
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-indigo-500/30 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300">
-              <Sparkles className="h-3.5 w-3.5" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="truncate text-sm font-bold tracking-tight text-zinc-900 dark:text-white">
-                Ask {displaySymbol(asset)}
-              </h2>
-              <p
-                title="These on-screen dashboard figures are sent with every message."
-                className="flex min-w-0 items-center gap-1.5 truncate font-mono text-[10px] text-zinc-500 dark:text-zinc-400"
-              >
-                <span className="relative flex h-1.5 w-1.5 shrink-0" aria-hidden>
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500/60" />
-                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                </span>
-                <span className="shrink-0">Live context</span>
-                <span className="shrink-0" aria-hidden>
-                  ·
-                </span>
-                <span className="truncate">{asset.name}</span>
-                {livePrice !== null && (
-                  <>
-                    <span className="shrink-0" aria-hidden>
-                      ·
-                    </span>
-                    <span className="shrink-0 tabular-nums text-zinc-600 dark:text-zinc-300">
-                      {formatCurrency(livePrice)}
-                    </span>
-                  </>
-                )}
-                {changePercent && (
-                  <span
-                    className={`shrink-0 tabular-nums ${
-                      (dayChangePercent ?? 0) >= 0
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-rose-600 dark:text-rose-400"
-                    }`}
-                  >
-                    {changePercent}
+        {/* Header: the title keeps its own row so the asset name is never
+            clipped by the model control, which sits below it. */}
+        <div className="flex flex-col gap-2 border-b border-black/5 px-4 py-3 sm:px-5 dark:border-white/[0.06]">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex min-w-0 flex-1 items-start gap-2">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-indigo-500/30 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300">
+                <Sparkles className="h-3.5 w-3.5" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold tracking-tight text-zinc-900 dark:text-white">
+                  Ask {displaySymbol(asset)}
+                </h2>
+                <p
+                  title="These on-screen dashboard figures are sent with every message."
+                  className="flex min-w-0 items-center gap-1.5 truncate font-mono text-[10px] text-zinc-500 dark:text-zinc-400"
+                >
+                  <span className="relative flex h-1.5 w-1.5 shrink-0" aria-hidden>
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500/60" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
                   </span>
-                )}
-              </p>
+                  <span className="shrink-0">Live context</span>
+                  <span className="shrink-0" aria-hidden>
+                    ·
+                  </span>
+                  <span className="truncate">{asset.name}</span>
+                  {livePrice !== null && (
+                    <>
+                      <span className="shrink-0" aria-hidden>
+                        ·
+                      </span>
+                      <span className="shrink-0 tabular-nums text-zinc-600 dark:text-zinc-300">
+                        {formatCurrency(livePrice)}
+                      </span>
+                    </>
+                  )}
+                  {changePercent && (
+                    <span
+                      className={`shrink-0 tabular-nums ${
+                        (dayChangePercent ?? 0) >= 0
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-rose-600 dark:text-rose-400"
+                      }`}
+                    >
+                      {changePercent}
+                    </span>
+                  )}
+                </p>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowClearConfirm(true)}
+                  aria-label="Reset chat history"
+                  title="Clear conversation"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-black/5 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-zinc-200"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                </button>
+              )}
+              {onCollapse && (
+                <button
+                  type="button"
+                  onClick={onCollapse}
+                  aria-label="Collapse AI assistant panel"
+                  title="Collapse AI assistant"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-black/5 dark:text-zinc-400 dark:hover:bg-white/10"
+                >
+                  <PanelRightClose className="h-4 w-4" />
+                </button>
+              )}
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {!llmSettings && (
+
+          {/* The model gets its own row: a fixed-width control in the title row
+              clipped the asset name down to "Ask B…". */}
+          <div className="flex min-w-0 items-center gap-2">
+            {!llmSettings ? (
               <select
                 value={freeModel.id}
                 onChange={(e) => {
@@ -214,7 +249,7 @@ export function ChatPanel({
                   if (model) selectFreeModel(model);
                 }}
                 aria-label="Select AI model"
-                className="focus-ring w-36 rounded-lg border border-black/10 bg-white/60 px-2 py-1 font-sans text-xs font-medium text-zinc-800 transition dark:border-white/10 dark:bg-zinc-900/90 dark:text-zinc-200"
+                className="focus-ring w-full min-w-0 rounded-lg border border-black/10 bg-white/60 px-2 py-1 font-sans text-xs font-medium text-zinc-800 transition dark:border-white/10 dark:bg-zinc-900/90 dark:text-zinc-200"
               >
                 {FREE_MODELS.map((m) => (
                   <option key={m.id} value={m.id} className="bg-white text-zinc-900 dark:bg-zinc-900 dark:text-zinc-100">
@@ -222,33 +257,10 @@ export function ChatPanel({
                   </option>
                 ))}
               </select>
-            )}
-            {llmSettings && (
+            ) : (
               <AnimatedBadge status="info" size="sm" icon={<Sparkles className="h-3 w-3" />}>
                 {badgeLabel}
               </AnimatedBadge>
-            )}
-            {messages.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setShowClearConfirm(true)}
-                aria-label="Reset chat history"
-                title="Clear conversation"
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-black/5 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-zinc-200"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-              </button>
-            )}
-            {onCollapse && (
-              <button
-                type="button"
-                onClick={onCollapse}
-                aria-label="Collapse AI assistant panel"
-                title="Collapse AI assistant"
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-black/5 dark:text-zinc-400 dark:hover:bg-white/10"
-              >
-                <PanelRightClose className="h-4 w-4" />
-              </button>
             )}
           </div>
         </div>
@@ -276,9 +288,15 @@ export function ChatPanel({
           </div>
         )}
 
-        {/* Messages */}
+        {/* Messages. A polite log region announces replies as they arrive;
+            restored history is not re-announced or re-animated. */}
         <div
           ref={scrollRef}
+          role="log"
+          aria-live="polite"
+          aria-relevant="additions"
+          aria-busy={sending || undefined}
+          aria-label={`Conversation about ${asset.name}`}
           className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 py-4 text-sm sm:px-5"
         >
           {messages.length === 0 && (
@@ -297,7 +315,7 @@ export function ChatPanel({
                   : "border border-black/5 bg-black/5 dark:border-white/[0.06] dark:bg-white/[0.04]"
               }`}
             >
-              {m.role === "assistant" ? (
+              {m.role === "assistant" && i === freshIndex ? (
                 <TextReveal
                   text={m.content}
                   split="word"
