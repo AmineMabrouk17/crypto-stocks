@@ -130,3 +130,47 @@ news and description panels stay stale too, and the notice has to survive route 
 **Why:** #75 raised the alert footnote from zinc-400 but left it at 11px; the audit's remedy
 asked for 12px, and the other two lines were still 11px. Small metadata is where a returning
 user reads what the numbers mean.
+
+## 2026-12-01 — A stock chat snapshot carries the session, never crypto signals
+
+**Decision:** `chatContextSignals(kind, …)` in `packages/lib` builds the non-price part of the
+chat snapshot. For `stock` it returns `fearGreed: null`, `crowdOdds: null` and the US session
+(`pre-market` / `open` / `after-hours` / `closed`); for `crypto` it keeps the signals and returns
+no session. The Rust prompt prints `- Market session: …` and refuses to print Fear & Greed or
+crowd odds unless the snapshot's asset is crypto.
+
+**Why:** the dashboard hides the whole signals strip for stocks (`MarketSignals` returns null),
+yet the chat still sent the crypto Fear & Greed index with every stock message, so asking QQQ
+about sentiment answered "Fear & Greed is 12 (Extreme Fear)" — a figure the user cannot see and
+that does not describe an equity. Crypto answers looked right because there the index *is* on
+screen. Stocks also had no way to tell the model the market was closed, so the last close was
+presented as a live price.
+
+**Alternative considered:** filtering the signal lines in the Rust prompt only. Rejected because
+the request payload stays wrong and any future consumer of `dashboardContext` inherits it; the
+client and the prompt now both fail closed.
+
+## 2026-12-01 — The chat strip names the stock session instead of "Live context"
+
+**Decision:** The chat header's context line reads "Live context" for crypto and
+`stockSessionLabel(stockSession(now))` — "Market open", "Pre-market", "After hours" or "Market
+closed" — for stocks, with the pulsing dot replaced by a static one outside a live stream.
+
+**Why:** the same panel already refuses to call a 30-second Yahoo poll "Live" in the chart badge,
+and the chat strip was still claiming a live feed over a quote that stops at 16:00 ET. The strip
+is attached to the figures the assistant is given, so it has to describe their freshness.
+
+**Alternative considered:** dropping the strip for stocks. Rejected because it is the only place
+that says which figures are sent with a message.
+
+## 2026-12-01 — The stock-chat demo records the production build
+
+**Decision:** `docs/demo/ask-qqq-stock-context.mp4` is captured with Playwright against
+`next start` (a production build on port 3110, backend on 8080), not `next dev`.
+
+**Why:** in dev, the HMR websocket handshake fails on this VPS and the page never hydrates —
+the chat input accepts keystrokes but the Send button stays disabled, so a dev-mode recording
+shows a dead panel. The production build hydrates in under 10 s and records cleanly.
+
+**Alternative considered:** recording the deployed Vercel build. Rejected because it runs the
+pre-fix code.

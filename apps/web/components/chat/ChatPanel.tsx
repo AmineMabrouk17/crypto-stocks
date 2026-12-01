@@ -1,7 +1,12 @@
 "use client";
 
 import type { AssetRef, ChatMessage, MarketStats } from "@crypto-stocks/lib";
-import { FREE_MODELS, formatCurrency } from "@crypto-stocks/lib";
+import {
+  FREE_MODELS,
+  formatCurrency,
+  stockSession,
+  stockSessionLabel,
+} from "@crypto-stocks/lib";
 import { AlertCircle, PanelRightClose, RotateCcw, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useDashboardContext } from "@/lib/useDashboardContext";
@@ -92,6 +97,20 @@ export function ChatPanel({
     description,
   });
   const changePercent = formatChangePercent(dayChangePercent);
+  // Crypto streams 24/7, so "Live context" is honest there. A stock quote is a
+  // 30-second Yahoo poll that stops at the close, so the strip names the session
+  // instead of claiming a live feed over the last close.
+  const session = asset.kind === "stock" ? stockSession(new Date()) : null;
+  const contextLabel = session ? stockSessionLabel(session) : "Live context";
+  const contextTitle = session
+    ? "A 30-second Yahoo Finance snapshot, not a live stream. These on-screen figures are sent with every message."
+    : "These on-screen dashboard figures are sent with every message.";
+  const dotClass =
+    session === null || session === "open"
+      ? "bg-emerald-500"
+      : session === "pre-market" || session === "after-hours"
+        ? "bg-amber-500"
+        : "bg-zinc-400";
 
   const badgeLabel = llmSettings
     ? `${PROVIDER_BADGE_LABELS[llmSettings.provider] ?? llmSettings.provider} · ${llmSettings.model}`
@@ -176,14 +195,16 @@ export function ChatPanel({
                   Ask {displaySymbol(asset)}
                 </h2>
                 <p
-                  title="These on-screen dashboard figures are sent with every message."
+                  title={contextTitle}
                   className="flex min-w-0 items-center gap-1.5 truncate font-mono text-[10px] text-zinc-500 dark:text-zinc-400"
                 >
                   <span className="relative flex h-1.5 w-1.5 shrink-0" aria-hidden>
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500/60" />
-                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    {session === null && (
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500/60" />
+                    )}
+                    <span className={`relative inline-flex h-1.5 w-1.5 rounded-full ${dotClass}`} />
                   </span>
-                  <span className="shrink-0">Live context</span>
+                  <span className="shrink-0">{contextLabel}</span>
                   <span className="shrink-0" aria-hidden>
                     ·
                   </span>

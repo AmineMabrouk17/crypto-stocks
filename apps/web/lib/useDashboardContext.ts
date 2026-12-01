@@ -1,11 +1,12 @@
 "use client";
 
 import {
-  fetchTicker24hr,
+  chatContextSignals,
   parseChartState,
   type AssetRef,
   type CrowdOddsSnapshot,
   type DashboardContext,
+  type DashboardCrowdOdds,
   type DayStats,
   type FearGreedIndex,
   type MarketStats,
@@ -69,11 +70,17 @@ export function useDashboardContext({
   const pathname = usePathname();
   const { watchlist } = useWatchlist();
 
-  // Same key/interval as SentimentIndex.
-  const { data: sentiment } = useSWR<FearGreedIndex>("/api/signals/sentiment", jsonFetcher, {
-    refreshInterval: 60 * 60 * 1000,
-    revalidateOnFocus: true,
-  });
+  // Same key/interval as SentimentIndex. Crypto only: the Fear & Greed index is
+  // a crypto-wide reading and the dashboard hides it for stocks, so a stock
+  // snapshot must not quote a figure the user cannot see.
+  const { data: sentiment } = useSWR<FearGreedIndex>(
+    asset.kind === "crypto" ? "/api/signals/sentiment" : null,
+    jsonFetcher,
+    {
+      refreshInterval: 60 * 60 * 1000,
+      revalidateOnFocus: true,
+    },
+  );
 
   // Same key/interval as NewsFeed.
   const { data: news } = useSWR<NewsResponse>(
@@ -110,6 +117,25 @@ export function useDashboardContext({
   const buildSnapshot = useCallback((): DashboardContext => {
     const market = crowdOdds?.market ?? null;
 
+    const fearGreed = sentiment
+      ? {
+          value: sentiment.value,
+          classification: sentiment.classification,
+          timestamp: sentiment.timestamp,
+        }
+      : null;
+    const odds: DashboardCrowdOdds | null =
+      market && crowdOdds
+        ? {
+            horizon: "1D",
+            question: market.question,
+            upProbability: crowdOdds.upProbability,
+            downProbability: crowdOdds.downProbability,
+            endTime: crowdOdds.endTime,
+          }
+        : null;
+    const signals = chatContextSignals(asset.kind, fearGreed, odds, new Date());
+
     return {
       capturedAt: new Date().toISOString(),
       section: pathname?.startsWith("/asset/") ? "asset" : "dashboard",
@@ -129,24 +155,10 @@ export function useDashboardContext({
       },
       chart: readChartState(),
       signals: {
-        fearGreed: sentiment
-          ? {
-              value: sentiment.value,
-              classification: sentiment.classification,
-              timestamp: sentiment.timestamp,
-            }
-          : null,
-        crowdOdds:
-          market && crowdOdds
-            ? {
-                horizon: "1D",
-                question: market.question,
-                upProbability: crowdOdds.upProbability,
-                downProbability: crowdOdds.downProbability,
-                endTime: crowdOdds.endTime,
-              }
-            : null,
+        fearGreed: signals.fearGreed,
+        crowdOdds: signals.crowdOdds,
       },
+      marketSession: signals.marketSession,
       news: (news?.articles ?? []).slice(0, NEWS_LIMIT).map((article) => ({
         title: article.title,
         source: article.source ?? null,
