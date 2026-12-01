@@ -13,3 +13,28 @@ NIM is OpenAI-compatible, so it reuses the existing chat-completions adapter.
 
 **Alternative considered:** Keeping the unverified Groq free entries. Rejected because the
 report does not test them and a missing server key turns the selector into a 500.
+
+## 2026-12-01 — Chat completions carry their own timeout budget
+
+**Decision:** `HttpRequest` gained optional per-request `timeout` and `max_attempts`
+overrides. Chat calls use them: Gemini 30 s, NVIDIA NIM 60 s, one attempt each. Every other
+proxied endpoint keeps the shared 8 s attempt timeout / 15 s exchange timeout.
+
+**Why:** The API report puts Gemini at up to 30 s and NVIDIA NIM cold starts at tens of
+seconds, so the shared 8 s budget failed both. The existing retry loop also re-sent a 0-byte
+NVIDIA hang, multiplying the wait by `RETRY_MAX_ATTEMPTS`.
+
+**Alternative considered:** Raising the global upstream timeout. Rejected because a slow
+market-data upstream should still fail fast.
+
+## 2026-12-01 — Unknown free-model ids are a 400, not a silent fallback
+
+**Decision:** `reply()` looks up `free_model_id` in the catalog and returns
+`ChatError::BadRequest` ("Unknown freeModelId: …") when it is not there; omitting the id
+still selects the first catalog entry (Gemini 3.5 Flash Lite).
+
+**Why:** Silently answering with a different model than the one the user picked hides client
+bugs and misreports which model produced an answer.
+
+**Alternative considered:** Falling back to the first model (the previous behaviour). Rejected
+for the reason above.

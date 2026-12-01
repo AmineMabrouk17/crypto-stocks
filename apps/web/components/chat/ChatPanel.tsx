@@ -15,6 +15,7 @@ const PROVIDER_BADGE_LABELS: Record<string, string> = {
   gemini: "Gemini",
   openai: "OpenAI",
   anthropic: "Anthropic",
+  nvidia: "NVIDIA",
   groq: "Groq",
   custom: "Custom",
 };
@@ -159,7 +160,7 @@ export function ChatPanel({
                   if (model) selectFreeModel(model);
                 }}
                 aria-label="Select AI model"
-                className="w-36 rounded-lg border border-black/10 bg-white/60 px-2 py-1 font-sans text-xs font-medium text-zinc-800 outline-none transition focus:border-indigo-500/50 dark:border-white/10 dark:bg-zinc-900/90 dark:text-zinc-200 dark:focus:border-indigo-500/60"
+                className="w-40 rounded-lg border border-black/10 bg-white/60 px-2 py-1 font-sans text-xs font-medium text-zinc-800 outline-none transition focus:border-indigo-500/50 sm:w-56 dark:border-white/10 dark:bg-zinc-900/90 dark:text-zinc-200 dark:focus:border-indigo-500/60"
               >
                 {FREE_MODELS.map((m) => (
                   <option key={m.id} value={m.id} className="bg-white text-zinc-900 dark:bg-zinc-900 dark:text-zinc-100">

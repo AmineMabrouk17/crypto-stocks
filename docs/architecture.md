@@ -44,7 +44,7 @@ No build step: `main`/`types` point straight at `./src/index.ts`, compiled throu
 |------|----------|
 | `index.ts` | Barrel — re-exports all modules below. |
 | `types.ts` | All domain types: `AssetRef`, `Candle`, `ChatMessage`, `LlmSettings`, `LlmProvider`, `FreeModel`, `MarketStats`, `DayStats`, `PriceAlert`, `NewsArticle`, `SearchResult`, `CoinListEntry`. |
-| `constants.ts` | Central URL registry (Binance REST/WS, CoinGecko, Yahoo, Polymarket Gamma/CLOB, Gemini, Groq, Google News), `FREE_MODELS` catalog, `DEFAULT_WATCHLIST`. |
+| `constants.ts` | Central URL registry (Binance REST/WS, CoinGecko, Yahoo, Polymarket Gamma/CLOB, Gemini, NVIDIA NIM, Groq, Google News), `FREE_MODELS` catalog (server-key models only), `DEFAULT_WATCHLIST`. |
 | `format.ts` | `decimalsForPrice`, `formatNumber`, `formatCurrency` (Intl-based, price-adaptive precision). |
 | `chartRange.ts` | Maps UI ranges (`1D…ALL`) → Binance/Yahoo params via `binanceRangeConfig`/`yahooRangeConfig`; `stockPollingIntervalMs`; type guard `isChartRange`. |
 | `binance.ts` | Binance REST (`fetchKlines`, `fetchTicker24hr`) + WS stream URL builders and parsers (`klineStreamUrl`, `parseKlineMessage`, `parseMiniTickerMessage`). |
@@ -91,7 +91,7 @@ Service mapping: Binance → `binance.ts`; CoinGecko → `coingecko.ts`; Yahoo (
 | `page.tsx` | `/` dashboard: header (search, watchlist/settings toggles, `ThemeToggle`) + `DashboardGrid` + `LlmSettingsPanel`. |
 | `globals.css` | Tailwind v4 theme tokens, shadcn design tokens, `.glass-tile`, `.noise-bg`. |
 | `asset/[symbol]/page.tsx` | SSR detail page; `generateMetadata` via `resolveAsset`. |
-| `api/chat/route.ts` | LLM proxy: grounds system prompt in live price/stats; 3 paths — BYOK provider dispatch, free-model, default server Gemini key. Reads `GEMINI_API_KEY`/`GROQ_API_KEY`. |
+| `api/chat/route.ts` | LLM proxy: grounds system prompt in live price/stats; 3 paths — BYOK provider dispatch, free-model catalog, default server Gemini key. Reads `GEMINI_API_KEY`/`NVIDIA_API_KEY`/`GROQ_API_KEY`. |
 | `api/news/route.ts` | → `fetchNewsFeed` (Google News RSS). |
 | `api/stocks/quote/route.ts` | → `fetchYahooQuote`; `Cache-Control: 5s` (absorbs polling bursts). |
 | `api/stocks/search/route.ts` | → `searchYahoo`. |
@@ -109,7 +109,7 @@ Service mapping: Binance → `binance.ts`; CoinGecko → `coingecko.ts`; Yahoo (
 | `/api/news` | `fetchNewsFeed` | Google News RSS |
 | `/api/signals/sentiment` | `fetchFearGreedIndex` | Alternative.me |
 | `/api/signals/crowd-odds` | `fetchCrowdOdds` | Polymarket Gamma + CLOB |
-| `/api/chat` | `generateChatReply*` | Gemini / OpenAI / Groq / Anthropic / custom |
+| `/api/chat` | `generateChatReply*` | Gemini / NVIDIA NIM (free models) / OpenAI / Groq / Anthropic / custom |
 
 Client-side direct provider calls (no API route): Binance klines + 24h stats + WS stream (`useCryptoKlineStream`, `useCrypto24hStats`); CoinGecko descriptions (`AssetDescriptionPanel`, `resolveAsset`) and coin list (`coinListCache`).
 
@@ -193,7 +193,7 @@ Client-side direct provider calls (no API route): Binance klines + 24h stats + W
 | `postcss.config.mjs` | `@tailwindcss/postcss` only. |
 | `eslint.config.mjs` | `eslint-config-next` core-web-vitals + typescript; ignores `.next`, build output, vendored `ui/`,`motion/`. |
 | `components.json` | shadcn/beUI registry config. |
-| `.env.example` | `GEMINI_API_KEY`, `GROQ_API_KEY`, `NEXT_PUBLIC_LOGO_DEV_KEY`. |
+| `.env.example` | `GEMINI_API_KEY`, `NVIDIA_API_KEY` (`NVIDIA_NIM_API_KEY` fallback), `GROQ_API_KEY`, `NEXT_PUBLIC_LOGO_DEV_KEY`. |
 
 ---
 

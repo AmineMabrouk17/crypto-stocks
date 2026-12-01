@@ -186,6 +186,8 @@ pub enum LlmProvider {
     Gemini,
     Openai,
     Anthropic,
+    /// NVIDIA NIM (OpenAI-compatible). Also backs the free NVIDIA models.
+    Nvidia,
     Groq,
     Custom,
 }

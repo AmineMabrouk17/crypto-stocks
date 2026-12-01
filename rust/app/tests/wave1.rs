@@ -28,6 +28,7 @@ fn test_config(origin: &str) -> Config {
         upstream_timeout: Duration::from_secs(2),
         retry_max_attempts: 1,
         gemini_api_key: None,
+        nvidia_api_key: None,
         groq_api_key: None,
         urls,
     }
