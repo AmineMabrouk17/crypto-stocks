@@ -929,7 +929,8 @@ mod tests {
         });
         context.market_session = Some("closed".into());
 
-        let instruction = build_system_instruction(&asset, Some(667.47), None, None, Some(&context));
+        let instruction =
+            build_system_instruction(&asset, Some(667.47), None, None, Some(&context));
 
         assert!(
             instruction.contains(
