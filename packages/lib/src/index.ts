@@ -11,3 +11,4 @@ export * from "./http";
 export * from "./marketSession";
 export * from "./quote";
 export * from "./chartStatus";
+export * from "./connection";

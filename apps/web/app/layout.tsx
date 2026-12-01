@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { PriceAlertWatcher } from "@/components/dashboard/PriceAlertWatcher";
 import { SelectedAssetProvider } from "@/components/providers/SelectedAssetContext";
+import { ConnectionNotice } from "@/components/system/ConnectionNotice";
 import "./globals.css";
 
 const sans = Inter({
@@ -35,6 +36,7 @@ export default function RootLayout({
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <SelectedAssetProvider>
             <PriceAlertWatcher />
+            <ConnectionNotice />
             {children}
           </SelectedAssetProvider>
         </ThemeProvider>
