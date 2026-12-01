@@ -2,7 +2,7 @@
 
 import type { AssetRef, SearchResult } from "@crypto-stocks/lib";
 import { Search } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { filterCoinList, getCoinList } from "@/lib/coinListCache";
 import { useSelectedAsset } from "../providers/SelectedAssetContext";
 import { useWatchlist } from "@/lib/useWatchlist";
@@ -34,18 +34,23 @@ export function AssetSearchBar() {
   const inputRef = useRef<HTMLInputElement>(null);
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [added, setAdded] = useState<AssetRef | null>(null);
-  const [isMac, setIsMac] = useState(false);
+  // The shortcut works with Ctrl everywhere; only the hint changes. Read as an
+  // external store so no state is written from an effect body.
+  const isMac = useSyncExternalStore(
+    () => () => {},
+    () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent),
+    () => false,
+  );
 
   const { setSelected } = useSelectedAsset();
   const { addAsset, removeAsset, watchlist } = useWatchlist();
 
-  // The shortcut works with Ctrl everywhere; only the hint changes.
-  useEffect(() => {
-    setIsMac(/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent));
-    return () => {
+  useEffect(
+    () => () => {
       if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-    };
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
