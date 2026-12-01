@@ -132,7 +132,7 @@ export function NewsFeed({ asset }: { asset: AssetRef }) {
                       {SENTIMENT_LABEL[sentiment]}
                     </AnimatedBadge>
                   </div>
-                  <div className="flex items-center gap-2 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                  <div className="flex items-center gap-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
                     {article.source && <span className="font-medium text-zinc-600 dark:text-zinc-300">{article.source}</span>}
                     {article.source && relativeTime && <span aria-hidden>·</span>}
                     {relativeTime && <span>{relativeTime}</span>}
