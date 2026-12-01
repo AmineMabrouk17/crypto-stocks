@@ -84,3 +84,49 @@ without duplicate fetches, and older clients that omit the field still work.
 
 **Alternative considered:** Fetching news/signals server-side per message. Rejected because
 it would duplicate in-flight requests and could disagree with what the user sees.
+
+## 2026-12-01 — Chat history is read, not replayed
+
+**Decision:** The message list is a `role="log"` polite live region, and only the assistant
+message that just arrived animates. Restored history renders as plain text, including after
+switching assets (which remounts the panel).
+
+**Why:** A screen reader never heard replies arrive, and every remount re-ran the word
+stagger over the whole stored conversation — the panel replayed history on each asset switch.
+
+**Alternative considered:** Keying `TextReveal` by message id and letting `once` handle repeats.
+Rejected because the remount resets the component, so the animation still replays.
+
+## 2026-12-01 — The detail route keeps the app's header
+
+**Decision:** `/asset/[symbol]` renders the logo, the asset name in the `<h1>`, the search
+field from `md` up, and a "Search" link back to the dashboard below that. The model select in
+the chat panel moves to its own row.
+
+**Why:** Going one level deeper removed the H1's subject and both ways to reach another asset,
+and the fixed 144px select in a 320px column clipped the assistant's "Ask BTC" title.
+
+**Alternative considered:** Reusing the dashboard header wholesale. Rejected because the
+watchlist rail and its toggle do not exist on the detail route; a control that does nothing
+would replace a control that works.
+
+## 2026-12-01 — Connection state gets one notice, not per-panel errors
+
+**Decision:** A single `ConnectionNotice` at the app root combines `navigator.onLine` with the
+crypto socket's status. Offline shows immediately; a closed socket shows after a five-second
+grace; either clears itself when the condition ends, and the user can dismiss it.
+
+**Why:** The socket reconnects silently, so a dead network left the page looking live. Per-panel
+errors already name their own failures; the missing fact was the connection itself.
+
+**Alternative considered:** Putting the banner inside the chart panel. Rejected because the
+news and description panels stay stale too, and the notice has to survive route changes.
+
+## 2026-12-01 — Metadata text is 12px at zinc-600
+
+**Decision:** The price-alert footnote, news metadata line and watchlist empty hint move from
+11px/zinc-500 to 12px/zinc-600 (about 7:1 on the light surface).
+
+**Why:** #75 raised the alert footnote from zinc-400 but left it at 11px; the audit's remedy
+asked for 12px, and the other two lines were still 11px. Small metadata is where a returning
+user reads what the numbers mean.
