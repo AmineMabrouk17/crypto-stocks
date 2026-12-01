@@ -239,6 +239,9 @@ pub struct DashboardContext {
     pub day_stats: Option<DayStats>,
     pub chart: Option<DashboardChart>,
     pub signals: Option<DashboardSignals>,
+    /// US equity session (`open` / `pre-market` / `after-hours` / `closed`).
+    /// Absent for crypto and for clients that predate the field.
+    pub market_session: Option<String>,
     pub news: Vec<DashboardNewsItem>,
     pub watchlist: Vec<ChatAsset>,
     pub description: Option<String>,

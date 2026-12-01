@@ -12,3 +12,4 @@ export * from "./marketSession";
 export * from "./quote";
 export * from "./chartStatus";
 export * from "./connection";
+export * from "./chatContext";

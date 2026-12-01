@@ -249,6 +249,16 @@ fn dashboard_snapshot_block(context: &DashboardContext) -> String {
         ));
     }
 
+    if let Some(session) = context.market_session.as_deref() {
+        let note = match session {
+            "open" => "US equity market open",
+            "pre-market" => "US pre-market — the quote is pre-market, not the regular session",
+            "after-hours" => "US after-hours — the quote is after-hours, not the regular session",
+            _ => "US equity market closed — these figures are the last close, not live",
+        };
+        lines.push(format!("- Market session: {note}"));
+    }
+
     if let Some(chart) = &context.chart {
         let mut parts = Vec::new();
         if let Some(range) = chart.range.as_deref() {
@@ -309,39 +319,45 @@ fn dashboard_snapshot_block(context: &DashboardContext) -> String {
     }
 
     if let Some(signals) = &context.signals {
-        if let Some(sentiment) = &signals.fear_greed {
-            let value = sentiment.value.map(|value| format!("{value:.0}"));
-            let classification = sentiment.classification.as_deref();
-            match (value, classification) {
-                (Some(value), Some(classification)) => {
-                    lines.push(format!("- Fear & Greed: {value} ({classification})"));
+        // Both signals are crypto-native: the Fear & Greed index is crypto-wide
+        // and Polymarket's up/down markets are crypto pairs. The dashboard hides
+        // the whole strip for stocks, so a stock reply must never quote them
+        // even if an older client still sends them.
+        if is_crypto {
+            if let Some(sentiment) = &signals.fear_greed {
+                let value = sentiment.value.map(|value| format!("{value:.0}"));
+                let classification = sentiment.classification.as_deref();
+                match (value, classification) {
+                    (Some(value), Some(classification)) => {
+                        lines.push(format!("- Fear & Greed: {value} ({classification})"));
+                    }
+                    (Some(value), None) => lines.push(format!("- Fear & Greed: {value}")),
+                    (None, Some(classification)) => {
+                        lines.push(format!("- Fear & Greed: {classification}"));
+                    }
+                    (None, None) => {}
                 }
-                (Some(value), None) => lines.push(format!("- Fear & Greed: {value}")),
-                (None, Some(classification)) => {
-                    lines.push(format!("- Fear & Greed: {classification}"));
-                }
-                (None, None) => {}
             }
-        }
 
-        if let Some(odds) = &signals.crowd_odds {
-            let mut parts = Vec::new();
-            if let Some(question) = odds.question.as_deref() {
-                parts.push(format!("\"{question}\""));
-            }
-            if let (Some(up), Some(down)) = (odds.up_probability, odds.down_probability) {
-                parts.push(format!("up {:.0}%, down {:.0}%", up * 100.0, down * 100.0));
-            }
-            if let Some(end_time) = odds.end_time.as_deref() {
-                parts.push(format!("closes {end_time}"));
-            }
-            if !parts.is_empty() {
-                let horizon = odds
-                    .horizon
-                    .as_deref()
-                    .map(|horizon| format!(" ({horizon})"))
-                    .unwrap_or_default();
-                lines.push(format!("- Crowd odds{horizon}: {}", parts.join(" ")));
+            if let Some(odds) = &signals.crowd_odds {
+                let mut parts = Vec::new();
+                if let Some(question) = odds.question.as_deref() {
+                    parts.push(format!("\"{question}\""));
+                }
+                if let (Some(up), Some(down)) = (odds.up_probability, odds.down_probability) {
+                    parts.push(format!("up {:.0}%, down {:.0}%", up * 100.0, down * 100.0));
+                }
+                if let Some(end_time) = odds.end_time.as_deref() {
+                    parts.push(format!("closes {end_time}"));
+                }
+                if !parts.is_empty() {
+                    let horizon = odds
+                        .horizon
+                        .as_deref()
+                        .map(|horizon| format!(" ({horizon})"))
+                        .unwrap_or_default();
+                    lines.push(format!("- Crowd odds{horizon}: {}", parts.join(" ")));
+                }
             }
         }
     }
@@ -801,6 +817,7 @@ mod tests {
                 range: Some("1D".into()),
                 chart_type: Some("candlestick".into()),
             }),
+            market_session: None,
             signals: Some(DashboardSignals {
                 fear_greed: Some(DashboardFearGreed {
                     value: Some(72.0),
@@ -894,6 +911,53 @@ mod tests {
         // The snapshot carries a truncated description, so the untruncated
         // "Background:" line is omitted instead of duplicated.
         assert!(!instruction.contains("Background:"));
+    }
+
+    #[test]
+    fn stock_snapshot_names_the_session_and_drops_crypto_signals() {
+        let asset = ChatAsset {
+            name: "Invesco QQQ Trust".into(),
+            symbol: "QQQ".into(),
+            kind: AssetKind::Stock,
+        };
+        let mut context = test_context("");
+        context.description = None;
+        context.asset = Some(ChatAsset {
+            name: "Invesco QQQ Trust".into(),
+            symbol: "QQQ".into(),
+            kind: AssetKind::Stock,
+        });
+        context.market_session = Some("closed".into());
+
+        let instruction = build_system_instruction(&asset, Some(667.47), None, None, Some(&context));
+
+        assert!(
+            instruction.contains(
+                "- Market session: US equity market closed — these figures are the last close, not live"
+            ),
+            "a stock snapshot must say which session the quote belongs to: {instruction}"
+        );
+        // The strip is hidden for stocks in the UI, so the reply must not quote
+        // crypto sentiment the user cannot see — even if the client sent it.
+        assert!(!instruction.contains("- Fear & Greed:"));
+        assert!(!instruction.contains("- Crowd odds"));
+    }
+
+    #[test]
+    fn open_session_is_labelled_without_the_closed_caveat() {
+        let asset = ChatAsset {
+            name: "Apple".into(),
+            symbol: "AAPL".into(),
+            kind: AssetKind::Stock,
+        };
+        let mut context = test_context("");
+        context.description = None;
+        context.market_session = Some("open".into());
+
+        let instruction = build_system_instruction(&asset, Some(281.4), None, None, Some(&context));
+
+        assert!(instruction.contains("- Market session: US equity market open"));
+        assert!(!instruction.contains("last close"));
     }
 
     #[test]

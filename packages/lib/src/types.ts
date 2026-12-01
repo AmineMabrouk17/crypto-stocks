@@ -1,4 +1,5 @@
 import type { ChartRange, ChartType } from "./chartRange";
+import type { StockSession } from "./marketSession";
 
 export type AssetKind = "crypto" | "stock";
 
@@ -169,6 +170,12 @@ export interface DashboardContext {
     fearGreed: DashboardFearGreed | null;
     crowdOdds: DashboardCrowdOdds | null;
   };
+  /**
+   * US equity session the quote belongs to. Null for crypto, which has none.
+   * Sent so a stock reply can say "market closed, last close" instead of
+   * presenting a stale print as a live price.
+   */
+  marketSession: StockSession | null;
   news: DashboardNewsItem[];
   watchlist: { name: string; symbol: string; kind: AssetKind }[];
   description: string | null;
