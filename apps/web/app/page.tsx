@@ -25,7 +25,7 @@ export default function Home() {
             <div className="min-w-0">
               <h1 className="flex items-center gap-2 truncate text-sm font-bold tracking-tight text-zinc-900 dark:text-white">
                 Crypto & Stocks Dashboard
-                <span className="shrink-0 rounded border border-indigo-500/25 bg-indigo-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-indigo-500 dark:text-indigo-400">
+                <span className="shrink-0 rounded border border-indigo-500/25 bg-indigo-500/10 px-1.5 py-0.5 font-mono text-xs font-medium text-indigo-700 dark:text-indigo-400">
                   PRO
                 </span>
               </h1>
@@ -46,7 +46,7 @@ export default function Home() {
               aria-label={watchlistVisible ? "Hide watchlist sidebar" : "Show watchlist sidebar"}
               title={watchlistVisible ? "Hide watchlist" : "Show watchlist"}
               aria-pressed={watchlistVisible}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-black/10 bg-white/50 text-zinc-600 shadow-sm transition hover:bg-black/5 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-zinc-300 dark:hover:bg-white/[0.06]"
+              className="hidden h-9 w-9 items-center justify-center rounded-xl border border-black/10 bg-white/50 text-zinc-600 shadow-sm transition hover:bg-black/5 lg:flex dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-zinc-300 dark:hover:bg-white/[0.06]"
             >
               {watchlistVisible ? (
                 <PanelLeftClose className="h-4 w-4" />

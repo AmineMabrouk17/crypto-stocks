@@ -6,6 +6,10 @@
 
 <h1 align="center">Crypto & Stocks Dashboard</h1>
 
+
+https://github.com/user-attachments/assets/7241b9f0-f682-4ced-9c02-972adb23ad86
+
+
 <p align="center">
   <b>Real-time crypto, stocks & ETFs — live charts, an AI trading assistant, and read-only market signals in one dashboard.</b>
 </p>
