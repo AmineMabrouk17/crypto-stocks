@@ -80,7 +80,6 @@ export default function Home() {
       <footer className="border-t border-black/[0.06] px-4 py-6 text-xs font-mono text-zinc-500 lg:px-8 dark:border-white/[0.06] dark:text-zinc-400">
         <div className="mx-auto flex w-full max-w-[1600px] flex-col items-center justify-between gap-3 sm:flex-row">
           <div className="flex items-center gap-3">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-glow-emerald" aria-hidden />
             <span>Real-time crypto via Binance · near-real-time stocks/ETFs via Yahoo Finance</span>
           </div>
           <span className="text-[11px]">Crypto & Stocks Dashboard · Bento glass</span>

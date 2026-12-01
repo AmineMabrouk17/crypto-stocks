@@ -247,11 +247,11 @@ export function DashboardGrid() {
           </>
         )}
 
-        <div className="lg:col-span-4 lg:self-start">
+        <div className="lg:col-span-12 2xl:col-span-4 2xl:self-start">
           <AssetDescriptionPanel key={`desc-${assetKey}`} asset={selected} onLoaded={setDescription} />
         </div>
 
-        <div className="lg:col-span-8">
+        <div className="lg:col-span-12 2xl:col-span-8">
           <NewsFeed key={`news-${assetKey}`} asset={selected} />
         </div>
       </main>

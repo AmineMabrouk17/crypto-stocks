@@ -69,11 +69,12 @@ export function CrowdOdds({ symbol }: { symbol: string }) {
               key={h}
               type="button"
               onClick={() => setHorizon(h)}
+              aria-pressed={h === horizon}
               className={cn(
-                "rounded-lg px-2.5 py-1 font-mono text-xs font-semibold tabular-nums transition",
+                "rounded-lg px-2.5 py-1 font-mono text-xs tabular-nums transition",
                 h === horizon
-                  ? "bg-white text-zinc-900 shadow-sm dark:bg-white/20 dark:text-white dark:shadow-none"
-                  : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200",
+                  ? "bg-white font-bold text-zinc-900 shadow-sm dark:bg-white/20 dark:text-white dark:shadow-none"
+                  : "font-medium text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200",
               )}
             >
               {h}

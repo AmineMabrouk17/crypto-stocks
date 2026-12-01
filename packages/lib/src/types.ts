@@ -151,6 +151,7 @@ export interface CrowdOddsSnapshot {
   endTime: string;
   availableHorizons: CrowdOddsHorizon[];
 }
+
 /**
  * Snapshot of what the dashboard currently shows, captured client-side right
  * before a chat message is sent. Every value is optional/nullable so partial

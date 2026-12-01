@@ -32,7 +32,6 @@ export function parseChartState(
 }
 
 
-
 export interface BinanceRangeConfig {
   interval: string;
   limit: number;

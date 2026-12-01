@@ -166,7 +166,7 @@ export function PriceAlertPanel({ asset, price }: { asset: AssetRef; price: numb
               Create alert
             </StatefulButton>
 
-            <p className="text-[10px] leading-snug text-zinc-400 dark:text-zinc-500">
+            <p className="text-[11px] leading-snug text-zinc-500 dark:text-zinc-400">
               {`Checked only while this tab is open on ${asset.symbol}. Switching assets or closing the tab pauses tracking — no background monitoring.`}
             </p>
 

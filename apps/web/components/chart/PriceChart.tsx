@@ -14,7 +14,19 @@ import {
   type SeriesOptionsCommon,
   type UTCTimestamp,
 } from "lightweight-charts";
+import { useTheme } from "next-themes";
 import { useEffect, useRef } from "react";
+
+/** Chart chrome per theme, kept in one place so mount and re-theme cannot drift. */
+function chartPalette(isDark: boolean) {
+  return {
+    layout: { textColor: isDark ? "#d4d4d8" : "#3f3f46" },
+    grid: {
+      vertLines: { color: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)" },
+      horzLines: { color: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)" },
+    },
+  };
+}
 
 function toCandlestickData(c: Candle): CandlestickData {
   return {
@@ -75,6 +87,7 @@ export function PriceChart({
   const chartTypeRef = useRef<ChartType>(chartType);
   const candlesRef = useRef<Candle[]>([]);
   const onReadyRef = useRef(onReady);
+  const { resolvedTheme } = useTheme();
 
   // Helper to switch series without recreating the chart instance
   const switchSeries = (type: ChartType) => {
@@ -107,19 +120,22 @@ export function PriceChart({
     const container = containerRef.current;
     if (!container) return;
 
-    const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    // The app's own theme class, not `prefers-color-scheme`: the in-app toggle
+    // can disagree with the OS, and the chart has to follow the app.
+    const isDark = document.documentElement.classList.contains("dark");
+    const palette = chartPalette(isDark);
     const chart = createChart(container, {
       width: container.clientWidth,
       height,
       layout: {
         background: { type: ColorType.Solid, color: "transparent" },
-        textColor: isDark ? "#d4d4d8" : "#3f3f46",
+        ...palette.layout,
+        // The 35x19 glyph sat on top of the x-axis labels at 375 and 768, so
+        // attribution is rendered as a real line under the chart instead.
+        attributionLogo: false,
         fontFamily: "var(--font-mono), ui-monospace, monospace",
       },
-      grid: {
-        vertLines: { color: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)" },
-        horzLines: { color: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)" },
-      },
+      grid: palette.grid,
       timeScale: { timeVisible, secondsVisible: false },
     });
     chartRef.current = chart;
@@ -190,6 +206,13 @@ export function PriceChart({
   useEffect(() => {
     chartRef.current?.applyOptions({ timeScale: { timeVisible } });
   }, [timeVisible]);
+
+  // The theme can change without remounting (in-app toggle or OS change):
+  // repaint the chrome instead of leaving the chart on the old scheme.
+  useEffect(() => {
+    if (!resolvedTheme) return;
+    chartRef.current?.applyOptions(chartPalette(resolvedTheme === "dark"));
+  }, [resolvedTheme]);
 
   return <div ref={containerRef} className="w-full" />;
 }

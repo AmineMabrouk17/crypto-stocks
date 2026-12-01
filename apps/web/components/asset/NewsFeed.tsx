@@ -101,7 +101,7 @@ export function NewsFeed({ asset }: { asset: AssetRef }) {
         <div
           aria-busy={isStale || undefined}
           className={cn(
-            "max-h-[420px] overflow-y-auto pr-1 transition-opacity duration-200",
+            "pr-1 transition-opacity duration-200",
             isStale && "opacity-60",
           )}
         >
