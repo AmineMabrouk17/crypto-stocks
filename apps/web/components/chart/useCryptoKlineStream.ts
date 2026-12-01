@@ -10,6 +10,7 @@ import {
   type MarketStats,
 } from "@crypto-stocks/lib";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { announceFeedStatus } from "@/lib/useConnectionStatus";
 import type { PriceChartHandle } from "./PriceChart";
 
 const MAX_BACKOFF_MS = 30_000;
@@ -57,6 +58,12 @@ export function useCryptoKlineStream(
     setSeeding(true);
     setHistoryAttempt((attempt) => attempt + 1);
   }, []);
+
+  // Tell the app-level connection notice what this socket is doing. An empty
+  // symbol means "no stream open" (stocks), which clears a stale feed warning.
+  useEffect(() => {
+    announceFeedStatus({ symbol, status: symbol ? status : null });
+  }, [symbol, status]);
 
   useEffect(() => {
     if (!symbol || !isChartReady) return;

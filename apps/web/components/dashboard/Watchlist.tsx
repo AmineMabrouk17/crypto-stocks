@@ -64,7 +64,7 @@ export function Watchlist({ collapsed = false }: WatchlistProps) {
       <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-black/10 px-4 py-10 text-center dark:border-white/10">
         <Search className="h-4 w-4 text-zinc-500 dark:text-zinc-400" />
         <p className="text-xs text-zinc-500 dark:text-zinc-400">No assets in your watchlist yet.</p>
-        <p className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+        <p className="font-mono text-xs text-zinc-600 dark:text-zinc-400">
           Search above to add a coin or ticker.
         </p>
       </div>

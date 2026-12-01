@@ -23,7 +23,7 @@ const CATEGORIES: { value: CategoryFilter; label: string }[] = [
   { value: "stock", label: "Stocks" },
 ];
 
-export function AssetSearchBar() {
+export function AssetSearchBar({ onSelect }: { onSelect?: (asset: AssetRef) => void } = {}) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [category, setCategory] = useState<CategoryFilter>("all");
@@ -125,6 +125,7 @@ export function AssetSearchBar() {
     }
 
     setSelected(asset);
+    onSelect?.(asset);
     setQuery("");
     setResults([]);
     setOpen(false);
