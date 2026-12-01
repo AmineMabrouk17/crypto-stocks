@@ -38,3 +38,18 @@ bugs and misreports which model produced an answer.
 
 **Alternative considered:** Falling back to the first model (the previous behaviour). Rejected
 for the reason above.
+
+## 2026-12-01 — Chat is grounded in a client-captured dashboard snapshot
+
+**Decision:** On every chat send, the client snapshots the visible dashboard (asset, live price,
+chart-window and 24h/day stats, chart range/type, Fear & Greed, crowd odds, watchlist, top
+headlines, description) and posts it as `dashboardContext`. The Rust system-prompt builder
+formats it as a compact markdown block and tells the model to quote those exact figures.
+
+**Why:** The chat previously only knew the asset, live price, window stats and description, so
+questions about the rest of the screen were answered from general knowledge. Building the
+snapshot client-side reuses the same SWR cache the panels render from, so it stays current
+without duplicate fetches, and older clients that omit the field still work.
+
+**Alternative considered:** Fetching news/signals server-side per message. Rejected because
+it would duplicate in-flight requests and could disagree with what the user sees.
