@@ -1,19 +1,23 @@
 "use client";
 
 import {
+  chartBadge,
   decimalsForPrice,
   formatCurrency,
   formatNumber,
   type AssetRef,
   type Candle,
+  type ChartBadge,
+  type ChartFeedStatus,
   type ChartRange,
   type DayStats,
 } from "@crypto-stocks/lib";
-import { ExternalLink } from "lucide-react";
+import { AlertTriangle, ExternalLink, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useChartRange } from "@/lib/useChartRange";
 import { useChartType } from "@/lib/useChartType";
+import { useIsOffline } from "@/lib/usePanelQuery";
 import { AnimatedBadge, type AnimatedBadgeStatus } from "../motion/animated-badge";
 import { Loader } from "../motion/loader";
 import { NumberTicker } from "../motion/number-ticker";
@@ -29,16 +33,11 @@ import { useStockPolling } from "../chart/useStockPolling";
 import { useSelectedAsset } from "../providers/SelectedAssetContext";
 import { PriceAlertPanel } from "./PriceAlertPanel";
 
-const STATUS_TO_BADGE: Record<"connecting" | "open" | "closed", AnimatedBadgeStatus> = {
-  connecting: "loading",
-  open: "success",
-  closed: "danger",
-};
-
-const STATUS_LABEL: Record<"connecting" | "open" | "closed", string> = {
-  connecting: "Connecting",
-  open: "Live",
-  closed: "Disconnected",
+const BADGE_TONE: Record<ChartBadge["tone"], AnimatedBadgeStatus> = {
+  loading: "loading",
+  success: "success",
+  neutral: "neutral",
+  danger: "danger",
 };
 
 function formatVolume(volume: number): string {
@@ -56,7 +55,7 @@ function AssetHeader({
   statsWindowLabel,
 }: {
   asset: AssetRef;
-  status: "connecting" | "open" | "closed";
+  status: ChartFeedStatus;
   price: number | null;
   stats: DayStats;
   statsWindowLabel: string;
@@ -85,7 +84,7 @@ function AssetHeader({
               <ExternalLink className="h-3.5 w-3.5" />
             </Link>
           </h2>
-          <StatusBadge status={status} />
+          <StatusBadge kind={asset.kind} status={status} />
         </div>
 
         <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono">
@@ -129,31 +128,40 @@ function AssetHeader({
   );
 }
 
-function StatusBadge({ status }: { status: "connecting" | "open" | "closed" }) {
+/**
+ * The badge is a claim about the feed, so it is derived from the feed state:
+ * never "Live" for a failed quote, and never "Live" for a polled stock snapshot
+ * — that one is labelled by its trading session instead.
+ */
+function StatusBadge({ kind, status }: { kind: AssetRef["kind"]; status: ChartFeedStatus }) {
+  const badge = chartBadge(kind, status, new Date());
   return (
     <AnimatedBadge
-      status={STATUS_TO_BADGE[status]}
+      status={BADGE_TONE[badge.tone]}
       size="sm"
-      contentKey={status}
+      contentKey={badge.label}
       className="font-mono uppercase tracking-wide"
     >
-      {STATUS_LABEL[status]}
+      {badge.label}
     </AnimatedBadge>
   );
 }
 
+/**
+ * Always renders all three segments, with an em dash for anything that has not
+ * arrived. Inserting this row after load used to push the chart, the signals
+ * and everything below it down ~48px.
+ */
 function StatsRow({ stats, statsWindowLabel }: { stats: DayStats; statsWindowLabel: string }) {
-  const hasAny = stats.high != null || stats.low != null || stats.volume != null;
-  if (!hasAny) return null;
-
   const prefix = statsWindowLabel === "24h" ? "24h" : "Today";
-  const segments: { label: string; value: string }[] = [];
-  if (stats.high != null) segments.push({ label: `${prefix} High`, value: formatCurrency(stats.high) });
-  if (stats.low != null) segments.push({ label: `${prefix} Low`, value: formatCurrency(stats.low) });
-  if (stats.volume != null) segments.push({ label: "Volume", value: formatVolume(stats.volume) });
+  const segments: { label: string; value: string }[] = [
+    { label: `${prefix} High`, value: stats.high != null ? formatCurrency(stats.high) : "—" },
+    { label: `${prefix} Low`, value: stats.low != null ? formatCurrency(stats.low) : "—" },
+    { label: "Volume", value: stats.volume != null ? formatVolume(stats.volume) : "—" },
+  ];
 
   return (
-    <div className="flex flex-wrap items-center rounded-2xl border border-black/5 bg-black/[0.03] p-2 dark:border-white/[0.05] dark:bg-white/[0.03]">
+    <div className="flex min-h-[52px] flex-wrap items-center rounded-2xl border border-black/5 bg-black/[0.03] p-2 dark:border-white/[0.05] dark:bg-white/[0.03]">
       {segments.map((seg, i) => (
         <div key={seg.label} className="flex items-center gap-x-3 sm:gap-x-4">
           {i > 0 && (
@@ -166,10 +174,39 @@ function StatsRow({ stats, statsWindowLabel }: { stats: DayStats; statsWindowLab
             <span className="block font-sans text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
               {seg.label}
             </span>
-            <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-200">{seg.value}</span>
+            <span className="text-sm font-semibold tabular-nums text-zinc-700 dark:text-zinc-200">
+              {seg.value}
+            </span>
           </span>
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Inline failure strip: what is missing, and the one action that retries it. */
+function ChartNotice({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry: () => void;
+}) {
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-2.5 py-1.5 text-[11px] leading-snug text-amber-800 dark:text-amber-300"
+    >
+      <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
+      <span className="min-w-0 flex-1">{message}</span>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="focus-ring inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber-600/30 bg-white/70 px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-wide text-amber-800 transition hover:border-amber-600/50 hover:text-amber-900 dark:border-amber-400/30 dark:bg-white/[0.06] dark:text-amber-200 dark:hover:text-amber-100"
+      >
+        <RefreshCw className="h-3 w-3" aria-hidden />
+        Retry
+      </button>
     </div>
   );
 }
@@ -207,6 +244,7 @@ export function AssetChartPanel({
   const { range, setRange } = useChartRange();
   const [chartType, setChartType] = useChartType();
   const handleReady = useCallback((handle: PriceChartHandle) => setChartHandle(handle), []);
+  const offline = useIsOffline();
 
   const { setLivePrice, setMarketStats } = useSelectedAsset();
 
@@ -215,6 +253,8 @@ export function AssetChartPanel({
     stats: cryptoStats,
     status: cryptoStatus,
     seeding: cryptoSeeding,
+    historyError,
+    retryHistory,
   } = useCryptoKlineStream(
     asset.kind === "crypto" ? asset.symbol : "",
     range,
@@ -227,6 +267,7 @@ export function AssetChartPanel({
     stats: stockStats,
     status: stockStatus,
     seeding: stockSeeding,
+    retry: retryStock,
   } = useStockPolling(
     asset.kind === "stock" ? asset.symbol : "",
     range,
@@ -241,6 +282,24 @@ export function AssetChartPanel({
   const streamSeeding = isCrypto ? cryptoSeeding : stockSeeding;
   const dayStats = isCrypto ? cryptoDayStats : stockDayStats;
   const statsWindowLabel = isCrypto ? "24h" : "Today";
+
+  const notice = isCrypto
+    ? historyError
+      ? {
+          message: offline
+            ? "You're offline. Chart history couldn't load — showing live ticks only."
+            : "Chart history couldn't load — showing live ticks only.",
+          retry: retryHistory,
+        }
+      : null
+    : status === "error"
+      ? {
+          message: offline
+            ? "You're offline. This quote couldn't load."
+            : "This quote couldn't load — the chart may be empty.",
+          retry: retryStock,
+        }
+      : null;
 
   useEffect(() => {
     setLivePrice(price);
@@ -284,6 +343,20 @@ export function AssetChartPanel({
           )}
           <PriceChart height={320} onReady={handleReady} timeVisible={range === "1D" || range === "1W"} chartType={chartType} />
         </div>
+
+        {notice && <ChartNotice message={notice.message} onRetry={notice.retry} />}
+
+        <p className="-mt-2 px-0.5 text-right font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
+          Charts by{" "}
+          <a
+            href="https://www.tradingview.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline decoration-dotted underline-offset-2 hover:text-zinc-800 dark:hover:text-zinc-200"
+          >
+            TradingView Lightweight Charts™
+          </a>
+        </p>
 
         {showSignals && <MarketSignals asset={asset} />}
       </div>

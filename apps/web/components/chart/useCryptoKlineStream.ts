@@ -5,10 +5,11 @@ import {
   fetchKlines,
   klineStreamUrl,
   parseKlineMessage,
+  type ChartFeedStatus,
   type ChartRange,
   type MarketStats,
 } from "@crypto-stocks/lib";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { PriceChartHandle } from "./PriceChart";
 
 const MAX_BACKOFF_MS = 30_000;
@@ -21,8 +22,10 @@ export function useCryptoKlineStream(
 ) {
   const [price, setPrice] = useState<number | null>(null);
   const [stats, setStats] = useState<MarketStats>(EMPTY_STATS);
-  const [status, setStatus] = useState<"connecting" | "open" | "closed">("connecting");
+  const [status, setStatus] = useState<ChartFeedStatus>("connecting");
   const [seeding, setSeeding] = useState(true);
+  const [historyError, setHistoryError] = useState(false);
+  const [historyAttempt, setHistoryAttempt] = useState(0);
   const wsRef = useRef<WebSocket | null>(null);
   const backoffRef = useRef(1000);
   const closedByEffectRef = useRef(false);
@@ -49,6 +52,12 @@ export function useCryptoKlineStream(
     });
   }
 
+  const retryHistory = useCallback(() => {
+    setHistoryError(false);
+    setSeeding(true);
+    setHistoryAttempt((attempt) => attempt + 1);
+  }, []);
+
   useEffect(() => {
     if (!symbol || !isChartReady) return;
     closedByEffectRef.current = false;
@@ -72,8 +81,11 @@ export function useCryptoKlineStream(
           setPrice(last.close);
           recomputeStats(last.close);
         }
+        setHistoryError(false);
       } catch {
-        // seeding failure is non-fatal; the WS stream will still populate the chart going forward
+        // Seeding failed, but the socket can still deliver ticks. Say so instead
+        // of drawing one auto-scaled tick under a badge that implies history.
+        if (!cancelled) setHistoryError(true);
       } finally {
         if (!cancelled) setSeeding(false);
       }
@@ -130,7 +142,7 @@ export function useCryptoKlineStream(
       wsRef.current?.close();
       wsRef.current = null;
     };
-  }, [symbol, range, isChartReady]);
+  }, [symbol, range, isChartReady, historyAttempt]);
 
-  return { price, stats, status, seeding };
+  return { price, stats, status, seeding, historyError, retryHistory };
 }

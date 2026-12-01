@@ -2,6 +2,7 @@
 
 import type { DayStats } from "@crypto-stocks/lib";
 import useSWR from "swr";
+import { fetchJson } from "@/lib/api-error";
 
 const EMPTY_DAY_STATS: DayStats = { changePercent: null, high: null, low: null, volume: null };
 
@@ -9,7 +10,20 @@ interface QuoteResponse {
   dayStats: DayStats;
 }
 
-const fetcher = (url: string) => fetch(url).then((res) => res.json());
+function isDayStats(value: unknown): value is DayStats {
+  if (typeof value !== "object" || value === null) return false;
+  const stats = value as Record<string, unknown>;
+  return ["changePercent", "high", "low", "volume"].every(
+    (key) => stats[key] === null || typeof stats[key] === "number",
+  );
+}
+
+/** A failed or malformed response yields dashes, never a half-filled row. */
+const fetcher = async (url: string): Promise<QuoteResponse> => {
+  const payload = await fetchJson<{ dayStats?: unknown }>(url);
+  if (!isDayStats(payload.dayStats)) throw new Error("Unexpected day stats response");
+  return { dayStats: payload.dayStats };
+};
 
 /**
  * Always requests range=1d/interval=1m, independent of the chart's selected range — Yahoo only
