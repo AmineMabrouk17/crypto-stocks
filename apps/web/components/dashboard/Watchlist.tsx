@@ -90,8 +90,8 @@ export function Watchlist({ collapsed = false }: WatchlistProps) {
                 title={`${ticker} — ${asset.name} (${asset.kind.toUpperCase()})`}
                 aria-label={`${asset.symbol}, ${asset.name}`}
                 className={cn(
-                  "relative flex h-10 w-10 items-center justify-center rounded-xl border transition-all duration-150",
-                  "hover:scale-105 hover:shadow-sm",
+                  "relative flex h-10 w-10 items-center justify-center rounded-xl border transition-[background-color,border-color,box-shadow] duration-150",
+                  "hover:shadow-sm",
                   colors.hoverBg,
                   active
                     ? [colors.activeBg, "border-amber-500/40 dark:border-amber-500/50 shadow-sm"]
@@ -143,8 +143,8 @@ export function Watchlist({ collapsed = false }: WatchlistProps) {
             key={imageKey}
             role="listitem"
             className={cn(
-              "group relative flex items-center gap-3 rounded-2xl border px-3 py-2.5 text-sm transition-all duration-150",
-              "hover:-translate-y-0.5 hover:shadow-sm",
+              "group relative flex items-center gap-3 rounded-2xl border px-3 py-2.5 text-sm transition-[background-color,border-color,box-shadow] duration-150",
+              "hover:shadow-sm",
               colors.hoverBg,
               active ? [colors.activeBg, "shadow-sm"] : "border-transparent"
             )}
@@ -204,8 +204,9 @@ export function Watchlist({ collapsed = false }: WatchlistProps) {
               onClick={() => removeAsset(asset)}
               aria-label={`Remove ${asset.symbol} from watchlist`}
               className={cn(
-                "flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md text-xs transition-all duration-150",
-                "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
+                "flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-xs transition-colors duration-150",
+                // Visible wherever the pointer cannot hover (touch), revealed on hover elsewhere.
+                "opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100",
                 "text-zinc-500 hover:bg-destructive/10 hover:text-destructive dark:text-zinc-400"
               )}
             >
