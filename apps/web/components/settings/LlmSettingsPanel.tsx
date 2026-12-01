@@ -10,14 +10,16 @@ const PROVIDER_LABELS: Record<LlmProvider, string> = {
   gemini: "Gemini",
   openai: "OpenAI",
   anthropic: "Anthropic (Claude)",
+  nvidia: "NVIDIA (NIM)",
   groq: "Groq (free LLMs)",
   custom: "Custom (OpenAI-compatible)",
 };
 
 const MODEL_PLACEHOLDERS: Record<LlmProvider, string> = {
-  gemini: "gemini-flash-latest",
+  gemini: "gemini-3.5-flash-lite",
   openai: "gpt-4o-mini",
   anthropic: "claude-haiku-4-5",
+  nvidia: "nvidia/nemotron-3.5-bolt-e4b",
   groq: "llama-3.3-70b-versatile",
   custom: "your-model-id",
 };

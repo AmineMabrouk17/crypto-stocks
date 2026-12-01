@@ -30,9 +30,9 @@ export interface ChatMessage {
   content: string;
 }
 
-/** Which LLM backend powers the chat assistant. "gemini"/"openai"/"anthropic"/"groq" hit each provider's
- * official API; "custom" hits any OpenAI-compatible endpoint at a user-supplied base URL. */
-export type LlmProvider = "gemini" | "openai" | "anthropic" | "groq" | "custom";
+/** Which LLM backend powers the chat assistant. "gemini"/"openai"/"anthropic"/"nvidia"/"groq" hit each
+ * provider's official API; "custom" hits any OpenAI-compatible endpoint at a user-supplied base URL. */
+export type LlmProvider = "gemini" | "openai" | "anthropic" | "nvidia" | "groq" | "custom";
 
 /** A user's Bring-Your-Own-Key chat settings. Persisted client-side only (localStorage) — never
  * sent to or stored by our server beyond the lifetime of a single proxied request. */
@@ -48,7 +48,7 @@ export interface LlmSettings {
 export interface FreeModel {
   id: string;
   label: string;
-  provider: Extract<LlmProvider, "gemini" | "groq">;
+  provider: Extract<LlmProvider, "gemini" | "nvidia">;
   modelId: string;
 }
 

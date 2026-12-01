@@ -1,9 +1,10 @@
 "use client";
 
 import type { AssetRef, ChatMessage, MarketStats } from "@crypto-stocks/lib";
-import { FREE_MODELS } from "@crypto-stocks/lib";
+import { FREE_MODELS, formatCurrency } from "@crypto-stocks/lib";
 import { AlertCircle, PanelRightClose, RotateCcw, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useDashboardContext } from "@/lib/useDashboardContext";
 import { useFreeModel } from "@/lib/useFreeModel";
 import { useLlmSettings } from "@/lib/useLlmSettings";
 import { AnimatedBadge } from "../motion/animated-badge";
@@ -15,6 +16,7 @@ const PROVIDER_BADGE_LABELS: Record<string, string> = {
   gemini: "Gemini",
   openai: "OpenAI",
   anthropic: "Anthropic",
+  nvidia: "NVIDIA",
   groq: "Groq",
   custom: "Custom",
 };
@@ -23,6 +25,13 @@ function displaySymbol(asset: AssetRef): string {
   return asset.kind === "crypto" && asset.symbol.endsWith("USDT")
     ? asset.symbol.slice(0, -4)
     : asset.symbol;
+}
+
+/** "+1.24%" for the header context line; null when the value is missing. */
+function formatChangePercent(value: number | null): string | null {
+  return value === null || !Number.isFinite(value)
+    ? null
+    : `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`;
 }
 
 const CHAT_STORAGE_PREFIX = "crypto-stocks:chat-history:";
@@ -73,6 +82,13 @@ export function ChatPanel({
   const scrollRef = useRef<HTMLDivElement>(null);
   const { settings: llmSettings } = useLlmSettings();
   const { selected: freeModel, select: selectFreeModel } = useFreeModel();
+  const { buildSnapshot: buildDashboardContext, dayChangePercent } = useDashboardContext({
+    asset,
+    livePrice,
+    marketStats,
+    description,
+  });
+  const changePercent = formatChangePercent(dayChangePercent);
 
   const badgeLabel = llmSettings
     ? `${PROVIDER_BADGE_LABELS[llmSettings.provider] ?? llmSettings.provider} · ${llmSettings.model}`
@@ -99,6 +115,7 @@ export function ChatPanel({
 
     setChatError(null);
     const nextMessages: ChatMessage[] = [...messages, { role: "user", content: text }];
+    const dashboardContext = buildDashboardContext();
     setMessages(nextMessages);
     setInput("");
     setSending(true);
@@ -113,6 +130,7 @@ export function ChatPanel({
           livePrice,
           marketStats,
           description,
+          dashboardContext,
           llmSettings,
           freeModelId: llmSettings ? undefined : freeModel.id,
         }),
@@ -146,9 +164,46 @@ export function ChatPanel({
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-indigo-500/30 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300">
               <Sparkles className="h-3.5 w-3.5" />
             </span>
-            <h2 className="truncate text-sm font-bold tracking-tight text-zinc-900 dark:text-white">
-              Ask {displaySymbol(asset)}
-            </h2>
+            <div className="min-w-0">
+              <h2 className="truncate text-sm font-bold tracking-tight text-zinc-900 dark:text-white">
+                Ask {displaySymbol(asset)}
+              </h2>
+              <p
+                title="These on-screen dashboard figures are sent with every message."
+                className="flex min-w-0 items-center gap-1.5 truncate font-mono text-[10px] text-zinc-500 dark:text-zinc-400"
+              >
+                <span className="relative flex h-1.5 w-1.5 shrink-0" aria-hidden>
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500/60" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                </span>
+                <span className="shrink-0">Live context</span>
+                <span className="shrink-0" aria-hidden>
+                  ·
+                </span>
+                <span className="truncate">{asset.name}</span>
+                {livePrice !== null && (
+                  <>
+                    <span className="shrink-0" aria-hidden>
+                      ·
+                    </span>
+                    <span className="shrink-0 tabular-nums text-zinc-600 dark:text-zinc-300">
+                      {formatCurrency(livePrice)}
+                    </span>
+                  </>
+                )}
+                {changePercent && (
+                  <span
+                    className={`shrink-0 tabular-nums ${
+                      (dayChangePercent ?? 0) >= 0
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-rose-600 dark:text-rose-400"
+                    }`}
+                  >
+                    {changePercent}
+                  </span>
+                )}
+              </p>
+            </div>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             {!llmSettings && (

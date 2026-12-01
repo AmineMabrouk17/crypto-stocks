@@ -32,7 +32,7 @@ const fetcher = async (url: string): Promise<QuoteResponse> => {
  */
 export function useStockDayStats(symbol: string): DayStats {
   const { data } = useSWR<QuoteResponse>(
-    `/api/stocks/quote?symbol=${encodeURIComponent(symbol)}&range=1d&interval=1m`,
+    symbol ? `/api/stocks/quote?symbol=${encodeURIComponent(symbol)}&range=1d&interval=1m` : null,
     fetcher,
     { refreshInterval: 30_000, revalidateOnFocus: true },
   );

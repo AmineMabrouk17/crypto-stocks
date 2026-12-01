@@ -18,6 +18,7 @@ fn test_config(origin: &str) -> Config {
         yahoo_query: format!("{origin}/yahoo"),
         yahoo_fc: format!("{origin}/fc"),
         gemini: format!("{origin}/gemini"),
+        nvidia: format!("{origin}/nvidia"),
         groq: format!("{origin}/groq"),
         openai: format!("{origin}/openai"),
         anthropic: format!("{origin}/anthropic"),
@@ -30,6 +31,7 @@ fn test_config(origin: &str) -> Config {
         upstream_timeout: Duration::from_secs(2),
         retry_max_attempts: 1,
         gemini_api_key: Some("test-gemini-key".into()),
+        nvidia_api_key: Some("test-nvidia-key".into()),
         groq_api_key: Some("test-groq-key".into()),
         urls,
     }
@@ -282,10 +284,40 @@ async fn empty_symbol_is_rejected_like_ts_falsy_check() {
 }
 
 #[tokio::test]
+async fn chat_rejects_unknown_free_model_id() {
+    let upstream = MockServer::start().await;
+    let mut body = chat_body();
+    body["freeModelId"] = json!("gemini-1.5-flash");
+
+    let (status, result) = post("/api/chat", body, test_config(&upstream.uri())).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        result,
+        json!({ "error": "Unknown freeModelId: gemini-1.5-flash" })
+    );
+}
+
+#[tokio::test]
+async fn chat_free_nvidia_model_without_a_key_is_not_configured() {
+    let upstream = MockServer::start().await;
+    let mut config = test_config(&upstream.uri());
+    config.nvidia_api_key = None;
+    let mut body = chat_body();
+    body["freeModelId"] = json!("nvidia-nemotron-3.5-bolt");
+
+    let (status, result) = post("/api/chat", body, config).await;
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(
+        result,
+        json!({ "error": "NVIDIA_API_KEY is not configured on the server" })
+    );
+}
+
+#[tokio::test]
 async fn chat_maps_upstream_failures_to_502() {
     let upstream = MockServer::start().await;
     Mock::given(method("POST"))
-        .and(path("/gemini/models/gemini-1.5-flash:generateContent"))
+        .and(path("/gemini/models/gemini-3.5-flash-lite:generateContent"))
         .respond_with(ResponseTemplate::new(429))
         .mount(&upstream)
         .await;
