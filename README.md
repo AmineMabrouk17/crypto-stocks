@@ -7,7 +7,10 @@
 <h1 align="center">Crypto & Stocks Dashboard</h1>
 
 
-https://github.com/user-attachments/assets/7241b9f0-f682-4ced-9c02-972adb23ad86
+
+
+https://github.com/user-attachments/assets/c61d4299-018f-48e2-97f5-1aeaa98818cd
+
 
 
 <p align="center">
