@@ -42,6 +42,12 @@ https://github.com/user-attachments/assets/b88ecee7-5660-4098-84cb-e9fc24b4ea0f
 
 ---
 
+## ▶ Launch film
+
+[![Watch the 60-second launch film](docs/brag/preview-en.gif)](docs/brag/launch-film-en.mp4)
+
+▶ **[Full 60s MP4](docs/brag/launch-film-en.mp4)** · English
+
 ## 📈 Overview
 
 **Crypto & Stocks Dashboard** is a real-time market terminal that tracks **cryptocurrencies, stocks, and ETFs** side by side — no account, no API keys, and no database required.
