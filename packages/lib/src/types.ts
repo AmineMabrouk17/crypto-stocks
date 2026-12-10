@@ -18,6 +18,8 @@ export interface Candle {
   high: number;
   low: number;
   close: number;
+  /** Volume traded during the candle, when the feed provides it. */
+  volume?: number;
 }
 
 export interface AssetDescription {
@@ -71,6 +73,7 @@ export interface MarketStats {
   sessionOpen: number | null;
   high: number | null;
   low: number | null;
+  volume: number | null;
   changePercent: number | null;
 }
 

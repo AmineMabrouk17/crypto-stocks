@@ -4,7 +4,7 @@ import { MalformedPayloadError, parseStockQuote } from "./quote";
 const VALID = {
   price: 60_965.22,
   currency: "USD",
-  candles: [{ time: 1_700_000_000, open: 1, high: 2, low: 0.5, close: 1.5 }],
+  candles: [{ time: 1_700_000_000, open: 1, high: 2, low: 0.5, close: 1.5, volume: 42 }],
   dayStats: { changePercent: 1.2, high: 2, low: 0.5, volume: 10 },
 };
 
@@ -37,5 +37,13 @@ describe("parseStockQuote", () => {
 
   it("allows a null price (no trade yet) as long as the shape is right", () => {
     expect(parseStockQuote({ ...VALID, price: null }).price).toBeNull();
+  });
+
+  it("carries per-candle volume when the feed reports it", () => {
+    const quote = parseStockQuote({
+      ...VALID,
+      candles: [{ ...VALID.candles[0], volume: 1_234 }],
+    });
+    expect(quote.candles[0].volume).toBe(1_234);
   });
 });

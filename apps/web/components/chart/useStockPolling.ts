@@ -2,6 +2,7 @@
 
 import {
   parseStockQuote,
+  rangeStats,
   stockPollingIntervalMs,
   yahooRangeConfig,
   type ChartFeedStatus,
@@ -17,17 +18,9 @@ import type { PriceChartHandle } from "./PriceChart";
 function computeStats(data: StockQuote | undefined): MarketStats {
   const candles = data?.candles;
   if (!candles?.length || data?.price == null) {
-    return { sessionOpen: null, high: null, low: null, changePercent: null };
+    return { sessionOpen: null, high: null, low: null, volume: null, changePercent: null };
   }
-  const sessionOpen = candles[0].open;
-  const high = candles.reduce((h, c) => Math.max(h, c.high), -Infinity);
-  const low = candles.reduce((l, c) => Math.min(l, c.low), Infinity);
-  return {
-    sessionOpen,
-    high,
-    low,
-    changePercent: sessionOpen ? ((data.price - sessionOpen) / sessionOpen) * 100 : null,
-  };
+  return rangeStats(candles, data.price);
 }
 
 /**

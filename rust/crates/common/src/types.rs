@@ -32,6 +32,9 @@ pub struct Candle {
     pub high: f64,
     pub low: f64,
     pub close: f64,
+    /// Absent when the upstream feed does not report volume for this bar.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub volume: Option<f64>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

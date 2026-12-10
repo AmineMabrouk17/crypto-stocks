@@ -169,6 +169,7 @@ pub fn parse_quote(data: &Value) -> Result<YahooQuote> {
     let highs = array("high");
     let lows = array("low");
     let closes = array("close");
+    let volumes = array("volume");
 
     let candles = timestamps
         .iter()
@@ -185,6 +186,7 @@ pub fn parse_quote(data: &Value) -> Result<YahooQuote> {
                 high,
                 low,
                 close,
+                volume: volumes.get(i).copied().flatten(),
             })
         })
         .collect();
@@ -292,7 +294,8 @@ mod tests {
                     "open": [100.0, 101.0, null],
                     "high": [102.0, 103.0, null],
                     "low": [99.0, 100.0, null],
-                    "close": [101.0, 102.0, null]
+                    "close": [101.0, 102.0, null],
+                    "volume": [5_000.0, 6_000.0, null]
                 }]},
                 "meta": {
                     "regularMarketPrice": 110.0,
@@ -310,6 +313,7 @@ mod tests {
         assert_eq!(quote.candles.len(), 2);
         assert_eq!(quote.candles[0].time, 1_700_000_000);
         assert_eq!(quote.candles[0].open, 100.0);
+        assert_eq!(quote.candles[0].volume, Some(5_000.0));
         assert_eq!(quote.day_stats.change_percent, Some(10.0));
         assert_eq!(quote.day_stats.high, Some(112.0));
         assert_eq!(quote.day_stats.volume, Some(1_000_000.0));

@@ -5,6 +5,7 @@ import {
   fetchKlines,
   klineStreamUrl,
   parseKlineMessage,
+  rangeStats,
   type ChartFeedStatus,
   type ChartRange,
   type MarketStats,
@@ -14,7 +15,13 @@ import { announceFeedStatus } from "@/lib/useConnectionStatus";
 import type { PriceChartHandle } from "./PriceChart";
 
 const MAX_BACKOFF_MS = 30_000;
-const EMPTY_STATS: MarketStats = { sessionOpen: null, high: null, low: null, changePercent: null };
+const EMPTY_STATS: MarketStats = {
+  sessionOpen: null,
+  high: null,
+  low: null,
+  volume: null,
+  changePercent: null,
+};
 
 export function useCryptoKlineStream(
   symbol: string,
@@ -22,7 +29,12 @@ export function useCryptoKlineStream(
   chart: PriceChartHandle | null,
 ) {
   const [price, setPrice] = useState<number | null>(null);
-  const [stats, setStats] = useState<MarketStats>(EMPTY_STATS);
+  // Tag stats with the symbol+range they summarise so a switch immediately
+  // hides the previous window's numbers instead of putting them under the new label.
+  const [statsState, setStatsState] = useState<{ key: string; stats: MarketStats }>({
+    key: "",
+    stats: EMPTY_STATS,
+  });
   const [status, setStatus] = useState<ChartFeedStatus>("connecting");
   const [seeding, setSeeding] = useState(true);
   const [historyError, setHistoryError] = useState(false);
@@ -33,6 +45,8 @@ export function useCryptoKlineStream(
   const sessionOpenRef = useRef<number | null>(null);
   const highRef = useRef<number | null>(null);
   const lowRef = useRef<number | null>(null);
+  const volumeRef = useRef<number | null>(null);
+  const lastVolumeRef = useRef<{ time: number; volume: number } | null>(null);
 
   // Keep a stable ref to the chart handle so handle reference updates never tear down the WS connection
   const chartRef = useRef(chart);
@@ -42,16 +56,6 @@ export function useCryptoKlineStream(
   useEffect(() => {
     chartRef.current = chart;
   }, [chart]);
-
-  function recomputeStats(closePrice: number) {
-    const sessionOpen = sessionOpenRef.current;
-    setStats({
-      sessionOpen,
-      high: highRef.current,
-      low: lowRef.current,
-      changePercent: sessionOpen ? ((closePrice - sessionOpen) / sessionOpen) * 100 : null,
-    });
-  }
 
   const retryHistory = useCallback(() => {
     setHistoryError(false);
@@ -71,6 +75,26 @@ export function useCryptoKlineStream(
     backoffRef.current = 1000;
     const { interval, limit } = binanceRangeConfig(range);
 
+    sessionOpenRef.current = null;
+    highRef.current = null;
+    lowRef.current = null;
+    volumeRef.current = null;
+    lastVolumeRef.current = null;
+
+    function recomputeStats(closePrice: number) {
+      const sessionOpen = sessionOpenRef.current;
+      setStatsState({
+        key: `${symbol}:${range}`,
+        stats: {
+          sessionOpen,
+          high: highRef.current,
+          low: lowRef.current,
+          volume: volumeRef.current,
+          changePercent: sessionOpen ? ((closePrice - sessionOpen) / sessionOpen) * 100 : null,
+        },
+      });
+    }
+
     let cancelled = false;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -79,11 +103,14 @@ export function useCryptoKlineStream(
         const candles = await fetchKlines(symbol, interval, limit);
         if (cancelled) return;
         chartRef.current?.setData(candles);
-        const first = candles[0];
         const last = candles[candles.length - 1];
-        if (first) sessionOpenRef.current = first.open;
-        highRef.current = candles.reduce((h, c) => Math.max(h, c.high), -Infinity);
-        lowRef.current = candles.reduce((l, c) => Math.min(l, c.low), Infinity);
+        const seeded = rangeStats(candles, last?.close);
+        sessionOpenRef.current = seeded.sessionOpen;
+        highRef.current = seeded.high;
+        lowRef.current = seeded.low;
+        volumeRef.current = seeded.volume;
+        lastVolumeRef.current =
+          last?.volume != null ? { time: last.time, volume: last.volume } : null;
         if (last) {
           setPrice(last.close);
           recomputeStats(last.close);
@@ -113,16 +140,27 @@ export function useCryptoKlineStream(
         const msg = parseKlineMessage(event.data);
         if (!msg) return;
         const { k } = msg;
+        const liveVolume = Number.isFinite(Number(k.v)) ? Number(k.v) : null;
         const candle = {
           time: Math.floor(k.t / 1000),
           open: Number(k.o),
           high: Number(k.h),
           low: Number(k.l),
           close: Number(k.c),
+          ...(liveVolume != null ? { volume: liveVolume } : {}),
         };
         chartRef.current?.update(candle);
         highRef.current = highRef.current != null ? Math.max(highRef.current, candle.high) : candle.high;
         lowRef.current = lowRef.current != null ? Math.min(lowRef.current, candle.low) : candle.low;
+        if (liveVolume != null) {
+          const previous = lastVolumeRef.current;
+          if (previous && previous.time === candle.time) {
+            volumeRef.current = (volumeRef.current ?? 0) - previous.volume + liveVolume;
+          } else {
+            volumeRef.current = (volumeRef.current ?? 0) + liveVolume;
+          }
+          lastVolumeRef.current = { time: candle.time, volume: liveVolume };
+        }
         setPrice(candle.close);
         recomputeStats(candle.close);
       };
@@ -151,5 +189,13 @@ export function useCryptoKlineStream(
     };
   }, [symbol, range, isChartReady, historyAttempt]);
 
-  return { price, stats, status, seeding, historyError, retryHistory };
+  return {
+    price,
+    // Only expose stats that belong to the range currently on screen.
+    stats: statsState.key === `${symbol}:${range}` ? statsState.stats : EMPTY_STATS,
+    status,
+    seeding,
+    historyError,
+    retryHistory,
+  };
 }

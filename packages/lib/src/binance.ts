@@ -26,6 +26,7 @@ export async function fetchKlines(
     high: Number(k[2]),
     low: Number(k[3]),
     close: Number(k[4]),
+    volume: Number(k[5]),
   }));
 }
 
@@ -60,6 +61,7 @@ export interface BinanceKlineMessage {
     h: string;
     l: string;
     c: string;
+    v: string; // base-asset volume traded so far
     x: boolean; // is this kline closed?
   };
 }

@@ -26,9 +26,11 @@ const fetcher = async (url: string): Promise<QuoteResponse> => {
 };
 
 /**
- * Always requests range=1d/interval=1m, independent of the chart's selected range — Yahoo only
- * populates `previousClose` for 1d requests. At other ranges it falls back to `chartPreviousClose`,
- * the price from the *start of that window*, which reads as a wildly wrong "today" change.
+ * Only used while the chart shows the 1D window; longer ranges derive their
+ * high/low/volume/change from the candles they already loaded. Always requests
+ * range=1d/interval=1m — Yahoo only populates `previousClose` for 1d requests.
+ * At other ranges it falls back to `chartPreviousClose`, the price from the
+ * *start of that window*, which reads as a wildly wrong "today" change.
  */
 export function useStockDayStats(symbol: string): DayStats {
   const { data } = useSWR<QuoteResponse>(

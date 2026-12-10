@@ -3,7 +3,13 @@
 import { DEFAULT_WATCHLIST, type AssetRef, type MarketStats } from "@crypto-stocks/lib";
 import { createContext, useContext, useState, type ReactNode } from "react";
 
-const EMPTY_STATS: MarketStats = { sessionOpen: null, high: null, low: null, changePercent: null };
+const EMPTY_STATS: MarketStats = {
+  sessionOpen: null,
+  high: null,
+  low: null,
+  volume: null,
+  changePercent: null,
+};
 
 interface SelectedAssetState {
   selected: AssetRef;
