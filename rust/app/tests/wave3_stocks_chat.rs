@@ -92,7 +92,8 @@ async fn stock_quote_validates_and_matches_ts_shape() {
             "chart": { "result": [{
                 "timestamp": [1_700_000_000i64],
                 "indicators": { "quote": [{
-                    "open": [100.0], "high": [102.0], "low": [99.0], "close": [101.0]
+                    "open": [100.0], "high": [102.0], "low": [99.0], "close": [101.0],
+                    "volume": [500.0]
                 }]},
                 "meta": {
                     "regularMarketPrice": 101.0,
@@ -118,7 +119,7 @@ async fn stock_quote_validates_and_matches_ts_shape() {
         json!({
             "price": 101,
             "currency": "USD",
-            "candles": [{ "time": 1_700_000_000i64, "open": 100, "high": 102, "low": 99, "close": 101 }],
+            "candles": [{ "time": 1_700_000_000i64, "open": 100, "high": 102, "low": 99, "close": 101, "volume": 500 }],
             "dayStats": { "changePercent": 1, "high": 102, "low": 99, "volume": 500 }
         })
     );

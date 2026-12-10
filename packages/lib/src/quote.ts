@@ -30,11 +30,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function toCandle(value: unknown, index: number): Candle {
   if (!isRecord(value)) throw new MalformedPayloadError(`candle ${index} is not an object`);
-  const { time, open, high, low, close } = value;
+  const { time, open, high, low, close, volume } = value;
   if (!isFiniteNumber(time) || !isFiniteNumber(open) || !isFiniteNumber(high) || !isFiniteNumber(low) || !isFiniteNumber(close)) {
     throw new MalformedPayloadError(`candle ${index} is missing a numeric field`);
   }
-  return { time, open, high, low, close };
+  const candle: Candle = { time, open, high, low, close };
+  if (isFiniteNumber(volume)) candle.volume = volume;
+  return candle;
 }
 
 export function parseStockQuote(value: unknown): StockQuote {

@@ -41,10 +41,17 @@ const BADGE_TONE: Record<ChartBadge["tone"], AnimatedBadgeStatus> = {
 };
 
 function formatVolume(volume: number): string {
+  if (volume >= 1_000_000_000_000) return `${(volume / 1_000_000_000_000).toFixed(2)}T`;
   if (volume >= 1_000_000_000) return `${(volume / 1_000_000_000).toFixed(2)}B`;
   if (volume >= 1_000_000) return `${(volume / 1_000_000).toFixed(2)}M`;
   if (volume >= 1_000) return `${(volume / 1_000).toFixed(2)}K`;
   return volume.toLocaleString("en-US", { maximumFractionDigits: 0 });
+}
+
+/** Label for the stats window loaded by the selected chart range. */
+function rangeWindowLabel(range: ChartRange, kind: AssetRef["kind"]): string {
+  if (range === "1D") return kind === "crypto" ? "24h" : "Today";
+  return range === "ALL" ? "All-time" : range;
 }
 
 function AssetHeader({
@@ -153,11 +160,13 @@ function StatusBadge({ kind, status }: { kind: AssetRef["kind"]; status: ChartFe
  * and everything below it down ~48px.
  */
 function StatsRow({ stats, statsWindowLabel }: { stats: DayStats; statsWindowLabel: string }) {
-  const prefix = statsWindowLabel === "24h" ? "24h" : "Today";
+  const volumeLabel = statsWindowLabel === "24h" || statsWindowLabel === "Today"
+    ? "Volume"
+    : `Volume (${statsWindowLabel})`;
   const segments: { label: string; value: string }[] = [
-    { label: `${prefix} High`, value: stats.high != null ? formatCurrency(stats.high) : "—" },
-    { label: `${prefix} Low`, value: stats.low != null ? formatCurrency(stats.low) : "—" },
-    { label: "Volume", value: stats.volume != null ? formatVolume(stats.volume) : "—" },
+    { label: `${statsWindowLabel} High`, value: stats.high != null ? formatCurrency(stats.high) : "—" },
+    { label: `${statsWindowLabel} Low`, value: stats.low != null ? formatCurrency(stats.low) : "—" },
+    { label: volumeLabel, value: stats.volume != null ? formatVolume(stats.volume) : "—" },
   ];
 
   return (
@@ -248,6 +257,9 @@ export function AssetChartPanel({
 
   const { setLivePrice, setMarketStats } = useSelectedAsset();
 
+  const isCrypto = asset.kind === "crypto";
+  const isDayRange = range === "1D";
+
   const {
     price: cryptoPrice,
     stats: cryptoStats,
@@ -256,11 +268,11 @@ export function AssetChartPanel({
     historyError,
     retryHistory,
   } = useCryptoKlineStream(
-    asset.kind === "crypto" ? asset.symbol : "",
+    isCrypto ? asset.symbol : "",
     range,
-    asset.kind === "crypto" ? chartHandle : null,
+    isCrypto ? chartHandle : null,
   );
-  const cryptoDayStats = useCrypto24hStats(asset.kind === "crypto" ? asset.symbol : "");
+  const cryptoDayStats = useCrypto24hStats(isCrypto && isDayRange ? asset.symbol : "");
 
   const {
     price: stockPrice,
@@ -269,19 +281,22 @@ export function AssetChartPanel({
     seeding: stockSeeding,
     retry: retryStock,
   } = useStockPolling(
-    asset.kind === "stock" ? asset.symbol : "",
+    !isCrypto ? asset.symbol : "",
     range,
-    asset.kind === "stock" ? chartHandle : null,
+    !isCrypto ? chartHandle : null,
   );
-  const stockDayStats = useStockDayStats(asset.kind === "stock" ? asset.symbol : "");
+  const stockDayStats = useStockDayStats(!isCrypto && isDayRange ? asset.symbol : "");
 
-  const isCrypto = asset.kind === "crypto";
   const price = isCrypto ? cryptoPrice : stockPrice;
   const stats = isCrypto ? cryptoStats : stockStats;
   const status = isCrypto ? cryptoStatus : stockStatus;
   const streamSeeding = isCrypto ? cryptoSeeding : stockSeeding;
   const dayStats = isCrypto ? cryptoDayStats : stockDayStats;
-  const statsWindowLabel = isCrypto ? "24h" : "Today";
+  // 1D keeps the official 24h/daily change; every other range summarises its
+  // own candles so high, low, volume and change all follow the selector.
+  const headerStats: DayStats =
+    isDayRange && dayStats.changePercent != null ? dayStats : stats;
+  const statsWindowLabel = rangeWindowLabel(range, asset.kind);
 
   const notice = isCrypto
     ? historyError
@@ -320,7 +335,7 @@ export function AssetChartPanel({
         className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-emerald-500/10 blur-3xl"
       />
       <div className="relative z-10 flex flex-col gap-4">
-        <AssetHeader asset={asset} status={status} price={price} stats={dayStats} statsWindowLabel={statsWindowLabel} />
+        <AssetHeader asset={asset} status={status} price={price} stats={headerStats} statsWindowLabel={statsWindowLabel} />
 
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Chart view">
